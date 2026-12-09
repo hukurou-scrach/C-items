@@ -1,0 +1,66 @@
+cooldowns:
+  pickaxe: 1.0
+  zeus-lightning: 5.0
+  zeus-hurricane: 12.0
+  ares-dash: 4.0
+  ares-aura: 15.0
+  apollo-bow: 2.0
+  apollo-sneak-bow: 8.0
+  medusa-shield: 10.0
+
+messages:
+  cooldown: "<red>クールダウン中！ あと <yellow>%time%秒"
+  reloaded: "<green>MythicWeapons の設定を再読み込みしました！"
+
+items:
+  pickaxe:
+    name: "<aqua><bold>3X3 PICKAXE</bold></aqua>"
+    lore:
+      - "<aqua>--------------------</aqua>"
+      - "<white>Mines in a <aqua>3x3</aqua> Radius!</white>"
+      - "<aqua>--------------------</aqua>"
+  zeus:
+    name: "<aqua><bold>ZEUS'S AXE</bold></aqua>"
+    lore:
+      - "<aqua>--------------------</aqua>"
+      - "<white>The <aqua>Axe of Zeus</aqua></white>"
+      - "<white>Summons <aqua>Lightning</aqua></white>"
+      - "<white>With <aqua>Right Click</aqua></white>"
+      - ""
+      - "<white>It spawns a <aqua>hurricane</aqua></white>"
+      - "<white>With <aqua>Sneak + Right Click</aqua></white>"
+      - "<white>With <aqua>levitates</aqua> everyone up</white>"
+      - "<aqua>--------------------</aqua>"
+  ares:
+    name: "<red><bold>ARES'S CLEAVER</bold></red>"
+    lore:
+      - "<red>--------------------</red>"
+      - "<white>The <red>Sword of Ares</red></white>"
+      - "<white>performs a <red>Dash</red></white>"
+      - "<white>With <red>Right Click</red></white>"
+      - ""
+      - "<white>It summons a <red>Dragon Aura</red></white>"
+      - "<white>With <red>Sneak + Right Click</red></white>"
+      - "<white>That does <red>2 per second</red></white>"
+      - "<red>--------------------</red>"
+  apollo:
+    name: "<gold><bold>APOLLO'S BOW</bold></gold>"
+    lore:
+      - "<gold>--------------------</gold>"
+      - "<white>The <gold>Bow of Apollo</gold></white>"
+      - "<white>Shoots <gold>explosive arrows</gold></white>"
+      - ""
+      - "<white>Shoot 16 arrows <gold>at once</gold></white>"
+      - "<white>With <gold>Sneak + Shoot</gold></white>"
+      - "<gold>--------------------</gold>"
+  medusa:
+    name: "<light_purple><bold>MEDUSA'S SHILD</bold></light_purple>"
+    lore:
+      - "<light_purple>--------------------</light_purple>"
+      - "<white>The <light_purple>Shild of Medusa</light_purple></white>"
+      - "<white>Reflects <light_purple>50%</light_purple> of all damage</white>"
+      - ""
+      - "<white>with <light_purple>Sneak + Right Click</light_purple></white>"
+      - ""
+      - "<gray><italic>(Needs to be offhanded to work)</italic></gray>"
+      - "<light_purple>--------------------</light_purple>"
