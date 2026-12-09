@@ -2,6 +2,7 @@ package com.example.mythicweapons;
 
 import com.example.mythicweapons.items.ItemFactory;
 import com.example.mythicweapons.listeners.WeaponAbilityListener;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -14,12 +15,20 @@ public class MythicWeaponsPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
         this.itemFactory = new ItemFactory(this);
         getServer().getPluginManager().registerEvents(new WeaponAbilityListener(this, itemFactory), this);
     }
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+        if (command.getName().equalsIgnoreCase("mythicreload")) {
+            reloadConfig();
+            String msg = getConfig().getString("messages.reloaded", "<green>Reloaded!");
+            sender.sendMessage(MiniMessage.miniMessage().deserialize(msg));
+            return true;
+        }
+
         if (!(sender instanceof Player player)) return true;
         if (args.length == 0) {
             player.sendMessage("§c使い方: /mythicgive <pickaxe|axe|cleaver|bow|shield>");
