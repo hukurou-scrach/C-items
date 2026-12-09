@@ -1,0 +1,9 @@
+name: MythicWeapons
+version: '1.0.0'
+main: com.example.mythicweapons.MythicWeaponsPlugin
+api-version: '1.21'
+commands:
+  mythicgive:
+    description: Give one of the 5 special weapons
+    usage: /mythicgive <pickaxe|axe|cleaver|bow|shield>
+    permission: mythicweapons.give
