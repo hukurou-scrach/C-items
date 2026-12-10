@@ -31,7 +31,7 @@ public class WeaponAbilityListener implements Listener {
     private final Set<UUID> explosiveArrows = new HashSet<>();
     private final Set<UUID> reflectingPlayers = new HashSet<>();
     private final Map<String, Long> cooldowns = new HashMap<>();
-    private boolean breaking3x3 = false;
+    private boolean breakingArea = false;
 
     public WeaponAbilityListener(Plugin plugin, ItemFactory factory) {
         this.plugin = plugin;
@@ -63,23 +63,24 @@ public class WeaponAbilityListener implements Listener {
         return true;
     }
 
-    // 1. 3X3 PICKAXE（掘った面に対して平面3x3）
+    // 1. 3X3 PICKAXE（掘った面に対して平面範囲採掘）
     @EventHandler
     public void onBreak(BlockBreakEvent event) {
-        if (breaking3x3) return;
+        if (breakingArea) return;
         Player player = event.getPlayer();
         ItemStack tool = player.getInventory().getItemInMainHand();
         if (!"3x3_pickaxe".equals(getId(tool))) return;
         if (!checkCooldown(player, "pickaxe")) return;
 
+        int radius = Math.max(1, plugin.getConfig().getInt("abilities.pickaxe.radius", 1));
         RayTraceResult ray = player.rayTraceBlocks(6.0);
         BlockFace face = (ray != null && ray.getHitBlockFace() != null) ? ray.getHitBlockFace() : BlockFace.UP;
 
-        breaking3x3 = true;
+        breakingArea = true;
         Block center = event.getBlock();
 
-        for (int a = -1; a <= 1; a++) {
-            for (int b = -1; b <= 1; b++) {
+        for (int a = -radius; a <= radius; a++) {
+            for (int b = -radius; b <= radius; b++) {
                 if (a == 0 && b == 0) continue;
                 Block target = switch (face) {
                     case UP, DOWN -> center.getRelative(a, 0, b);
@@ -92,7 +93,7 @@ public class WeaponAbilityListener implements Listener {
                 }
             }
         }
-        breaking3x3 = false;
+        breakingArea = false;
     }
 
     // 2 & 3 & 5. 右クリック / スニーク＋右クリック能力
@@ -108,17 +109,25 @@ public class WeaponAbilityListener implements Listener {
         if ("zeus_axe".equals(mainId)) {
             if (player.isSneaking()) {
                 if (!checkCooldown(player, "zeus-hurricane")) return;
-                Location loc = player.getLocation().add(player.getLocation().getDirection().multiply(4));
+                double dist = plugin.getConfig().getDouble("abilities.zeus.hurricane-distance", 4.0);
+                double rad = plugin.getConfig().getDouble("abilities.zeus.hurricane-radius", 4.0);
+                int levTicks = (int) (plugin.getConfig().getDouble("abilities.zeus.levitation-seconds", 3.0) * 20);
+                int levAmp = Math.max(0, plugin.getConfig().getInt("abilities.zeus.levitation-amplifier", 1) - 1);
+
+                Location loc = player.getLocation().add(player.getLocation().getDirection().multiply(dist));
                 player.getWorld().spawnParticle(Particle.CLOUD, loc, 80, 2.5, 2.5, 2.5, 0.05);
-                for (Entity entity : player.getWorld().getNearbyEntities(loc, 4, 4, 4)) {
+                for (Entity entity : player.getWorld().getNearbyEntities(loc, rad, rad, rad)) {
                     if (entity instanceof LivingEntity living && !entity.equals(player)) {
-                        living.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, 60, 1));
+                        living.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, levTicks, levAmp));
                     }
                 }
             } else {
                 if (!checkCooldown(player, "zeus-lightning")) return;
-                Block target = player.getTargetBlockExact(30);
-                Location strikeLoc = (target != null) ? target.getLocation() : player.getLocation().add(player.getLocation().getDirection().multiply(10));
+                int maxDist = (int) Math.max(1, plugin.getConfig().getDouble("abilities.zeus.lightning-range", 30.0));
+                Block target = player.getTargetBlockExact(maxDist);
+                Location strikeLoc = (target != null)
+                        ? target.getLocation()
+                        : player.getLocation().add(player.getLocation().getDirection().multiply(Math.min(10, maxDist)));
                 player.getWorld().strikeLightning(strikeLoc);
             }
         }
@@ -127,18 +136,32 @@ public class WeaponAbilityListener implements Listener {
         if ("ares_cleaver".equals(mainId)) {
             if (player.isSneaking()) {
                 if (!checkCooldown(player, "ares-aura")) return;
+                double durationSec = plugin.getConfig().getDouble("abilities.ares.aura-duration-seconds", 5.0);
+                double radius = plugin.getConfig().getDouble("abilities.ares.aura-radius", 3.5);
+                double dmgPerSec = plugin.getConfig().getDouble("abilities.ares.aura-damage-per-second", 2.0);
+                int totalSeconds = Math.max(1, (int) Math.round(durationSec));
+
+                Location origin = player.getLocation().clone();
+                AreaEffectCloud cloud = (AreaEffectCloud) origin.getWorld().spawnEntity(origin, EntityType.AREA_EFFECT_CLOUD);
+                cloud.setParticle(Particle.DRAGON_BREATH);
+                cloud.setRadius((float) radius);
+                cloud.setDuration(totalSeconds * 20);
+                cloud.setSource(player);
+
                 new BukkitRunnable() {
                     int ticks = 0;
+
                     @Override
                     public void run() {
-                        if (ticks >= 5 || !player.isOnline()) {
+                        if (ticks >= totalSeconds || !cloud.isValid()) {
+                            cloud.remove();
                             cancel();
                             return;
                         }
-                        player.getWorld().spawnParticle(Particle.DRAGON_BREATH, player.getLocation().add(0, 1, 0), 40, 2.5, 0.5, 2.5, 0.02);
-                        for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), 3.5, 3, 3.5)) {
+                        Location center = cloud.getLocation();
+                        for (Entity entity : center.getWorld().getNearbyEntities(center, radius, 2.5, radius)) {
                             if (entity instanceof LivingEntity living && !entity.equals(player)) {
-                                living.damage(2.0, player);
+                                living.damage(dmgPerSec, player);
                             }
                         }
                         ticks++;
@@ -146,28 +169,33 @@ public class WeaponAbilityListener implements Listener {
                 }.runTaskTimer(plugin, 0L, 20L);
             } else {
                 if (!checkCooldown(player, "ares-dash")) return;
+                double dashPower = plugin.getConfig().getDouble("abilities.ares.dash-power", 3.2);
+                double dashUpward = plugin.getConfig().getDouble("abilities.ares.dash-upward", 0.35);
+
                 Vector dir = player.getLocation().getDirection().setY(0);
                 if (dir.lengthSquared() > 0) {
-                    dir.normalize().multiply(3.2);
+                    dir.normalize().multiply(dashPower);
                 }
-                dir.setY(0.35);
+                dir.setY(dashUpward);
                 player.setVelocity(dir);
                 player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 1.0f, 1.4f);
                 player.getWorld().spawnParticle(Particle.FLAME, player.getLocation().add(0, 1, 0), 25, 0.4, 0.4, 0.4, 0.08);
             }
         }
 
-        // MEDUSA'S SHILD（オフハンド必須＋スニーク＋右クリックで50%反射）
+        // MEDUSA'S SHILD（オフハンド必須＋スニーク＋右クリックでダメージ反射）
         String offId = getId(player.getInventory().getItemInOffHand());
         if ("medusa_shield".equals(offId) && player.isSneaking()) {
             if (!checkCooldown(player, "medusa-shield")) return;
-            reflectingPlayers.add(player.getUniqueId());
+            long reflectTicks = (long) (plugin.getConfig().getDouble("abilities.medusa.reflect-duration-seconds", 2.0) * 20);
+            UUID uuid = player.getUniqueId();
+            reflectingPlayers.add(uuid);
             player.getWorld().spawnParticle(Particle.PORTAL, player.getLocation().add(0, 1, 0), 25, 0.6, 0.8, 0.6, 0.1);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> reflectingPlayers.remove(player.getUniqueId()), 40L);
+            Bukkit.getScheduler().runTaskLater(plugin, () -> reflectingPlayers.remove(uuid), Math.max(1L, reflectTicks));
         }
     }
 
-    // 4. APOLLO'S BOW（爆発する矢＆スニーク時16本同時発射）
+    // 4. APOLLO'S BOW（爆発する矢＆スニーク時複数同時発射）
     @EventHandler
     public void onBowShoot(EntityShootBowEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
@@ -190,14 +218,25 @@ public class WeaponAbilityListener implements Listener {
         }
 
         if (player.isSneaking()) {
+            int extraCount = Math.max(0, plugin.getConfig().getInt("abilities.apollo.sneak-extra-arrows", 15));
+            double yawStep = plugin.getConfig().getDouble("abilities.apollo.sneak-spread-yaw", 4.0);
+            double pitchStep = plugin.getConfig().getDouble("abilities.apollo.sneak-spread-pitch", 2.5);
+
             Vector baseDir = event.getProjectile().getVelocity();
             double speed = baseDir.length();
-            for (int i = 0; i < 15; i++) {
-                double yawOffset = Math.toRadians((i - 7) * 4.0);
-                double pitchOffset = Math.toRadians(((i % 3) - 1) * 2.5);
+            Vector rightAxis = player.getEyeLocation().getDirection().clone().crossProduct(new Vector(0, 1, 0));
+            if (rightAxis.lengthSquared() < 1e-6) {
+                rightAxis = new Vector(1, 0, 0);
+            } else {
+                rightAxis.normalize();
+            }
+
+            for (int i = 0; i < extraCount; i++) {
+                double yawOffset = Math.toRadians((i - (extraCount - 1) / 2.0) * yawStep);
+                double pitchOffset = Math.toRadians(((i % 3) - 1) * pitchStep);
                 Vector spread = baseDir.clone().normalize()
                         .rotateAroundY(yawOffset)
-                        .rotateAroundAxis(player.getEyeLocation().getDirection().clone().crossProduct(new Vector(0, 1, 0)).normalize(), pitchOffset)
+                        .rotateAroundAxis(rightAxis, pitchOffset)
                         .multiply(speed);
                 Arrow extra = player.launchProjectile(Arrow.class, spread);
                 extra.setDamage(event.getProjectile() instanceof Arrow a ? a.getDamage() : 4.0);
@@ -209,8 +248,10 @@ public class WeaponAbilityListener implements Listener {
     @EventHandler
     public void onArrowHit(ProjectileHitEvent event) {
         if (explosiveArrows.remove(event.getEntity().getUniqueId())) {
+            float power = (float) plugin.getConfig().getDouble("abilities.apollo.explosion-power", 2.5);
+            boolean breakBlocks = plugin.getConfig().getBoolean("abilities.apollo.break-blocks", false);
             Location loc = event.getEntity().getLocation();
-            loc.getWorld().createExplosion(loc, 2.5f, false, false, (Entity) event.getEntity().getShooter());
+            loc.getWorld().createExplosion(loc, power, false, breakBlocks, (Entity) event.getEntity().getShooter());
             event.getEntity().remove();
         }
     }
@@ -221,7 +262,8 @@ public class WeaponAbilityListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) return;
         if (!reflectingPlayers.contains(victim.getUniqueId())) return;
 
-        double reflected = event.getDamage() * 0.5;
+        double ratio = plugin.getConfig().getDouble("abilities.medusa.reflect-ratio", 0.5);
+        double reflected = event.getDamage() * ratio;
         if (event.getDamager() instanceof LivingEntity attacker) {
             attacker.damage(reflected, victim);
         }
