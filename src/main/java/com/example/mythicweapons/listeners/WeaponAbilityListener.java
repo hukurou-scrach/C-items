@@ -290,7 +290,10 @@ public class WeaponAbilityListener implements Listener {
         boolean protectShooter = !damageShooter && shooter instanceof Player;
         if (protectShooter) protectedApolloShooters.add(shooter.getUniqueId());
         try {
-            loc.getWorld().createExplosion(loc, power, false, allowBreak, shooter);
+            // Minecraft excludes the explosion source from its own blast damage. Use no source
+            // when self-damage is enabled so the shooter is treated like any nearby entity.
+            Entity explosionSource = damageShooter ? null : shooter;
+            loc.getWorld().createExplosion(loc, power, false, allowBreak, explosionSource);
         } finally {
             if (protectShooter) protectedApolloShooters.remove(shooter.getUniqueId());
         }
