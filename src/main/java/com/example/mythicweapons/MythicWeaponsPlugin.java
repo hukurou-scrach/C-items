@@ -4,12 +4,17 @@ import com.example.mythicweapons.items.ItemFactory;
 import com.example.mythicweapons.listeners.WeaponAbilityListener;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-public class MythicWeaponsPlugin extends JavaPlugin {
+import java.util.List;
 
+public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
+
+    private static final List<String> WEAPON_ARGS = List.of("pickaxe", "axe", "cleaver", "bow", "shield");
     private ItemFactory itemFactory;
 
     @Override
@@ -17,6 +22,13 @@ public class MythicWeaponsPlugin extends JavaPlugin {
         saveDefaultConfig();
         this.itemFactory = new ItemFactory(this);
         getServer().getPluginManager().registerEvents(new WeaponAbilityListener(this, itemFactory), this);
+
+        if (getCommand("mythicgive") != null) {
+            getCommand("mythicgive").setTabCompleter(this);
+        }
+        if (getCommand("mythicreload") != null) {
+            getCommand("mythicreload").setTabCompleter(this);
+        }
     }
 
     @Override
@@ -43,5 +55,16 @@ public class MythicWeaponsPlugin extends JavaPlugin {
             default -> player.sendMessage("§c不明なアイテムです。");
         }
         return true;
+    }
+
+    @Override
+    public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+        if (command.getName().equalsIgnoreCase("mythicgive") && args.length == 1) {
+            String input = args[0].toLowerCase();
+            return WEAPON_ARGS.stream()
+                    .filter(s -> s.startsWith(input))
+                    .toList();
+        }
+        return List.of();
     }
 }
