@@ -5,8 +5,8 @@ api-version: '1.21'
 softdepend: [WorldGuard]
 commands:
   mythicgive:
-    description: Give one of the 5 special weapons
-    usage: /mythicgive <pickaxe|axe|cleaver|bow|shield>
+    description: Give one of the special weapons or Dragon Elytra
+    usage: /mythicgive <pickaxe|axe|cleaver|bow|shield|elytra>
     permission: mythicweapons.give
   mythicreload:
     description: Reload MythicWeapons config

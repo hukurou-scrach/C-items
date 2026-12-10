@@ -3,17 +3,22 @@ package com.example.mythicweapons.listeners;
 import com.example.mythicweapons.hooks.WorldGuardHook;
 import com.example.mythicweapons.items.ItemFactory;
 import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityRegainHealthEvent;
 import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -24,6 +29,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class WeaponAbilityListener implements Listener {
 
@@ -33,6 +39,8 @@ public class WeaponAbilityListener implements Listener {
     private final Set<UUID> explosiveArrows = new HashSet<>();
     private final Set<UUID> reflectingPlayers = new HashSet<>();
     private final Map<String, Long> cooldowns = new HashMap<>();
+    private final Map<UUID, Integer> dragonElytraHits = new HashMap<>();
+    private final Set<UUID> dragonElytraLowHealthTriggered = new HashSet<>();
     private boolean breakingArea = false;
 
     public WeaponAbilityListener(Plugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
@@ -46,8 +54,13 @@ public class WeaponAbilityListener implements Listener {
         return item.getItemMeta().getPersistentDataContainer().get(factory.weaponKey, PersistentDataType.STRING);
     }
 
+    private boolean isWearingDragonElytra(Player player) {
+        return "dragon_elytra".equals(getId(player.getInventory().getChestplate()));
+    }
+
     private boolean checkCooldown(Player player, String abilityKey) {
-        double cdSeconds = plugin.getConfig().getDouble("cooldowns." + abilityKey, 0.0);
+        double defaultCooldown = "dragon-elytra-summon".equals(abilityKey) ? 90.0 : 0.0;
+        double cdSeconds = plugin.getConfig().getDouble("cooldowns." + abilityKey, defaultCooldown);
         if (cdSeconds <= 0) return true;
 
         String mapKey = player.getUniqueId() + ":" + abilityKey;
@@ -90,21 +103,24 @@ public class WeaponAbilityListener implements Listener {
         breakingArea = true;
         Block center = event.getBlock();
 
-        for (int a = -radius; a <= radius; a++) {
-            for (int b = -radius; b <= radius; b++) {
-                if (a == 0 && b == 0) continue;
-                Block target = switch (face) {
-                    case UP, DOWN -> center.getRelative(a, 0, b);
-                    case NORTH, SOUTH -> center.getRelative(a, b, 0);
-                    case EAST, WEST -> center.getRelative(0, b, a);
-                    default -> center.getRelative(a, 0, b);
-                };
-                if (!target.isEmpty() && target.getType().getHardness() >= 0 && worldGuard.canBuild(player, target.getLocation())) {
-                    target.breakNaturally(tool);
+        try {
+            for (int a = -radius; a <= radius; a++) {
+                for (int b = -radius; b <= radius; b++) {
+                    if (a == 0 && b == 0) continue;
+                    Block target = switch (face) {
+                        case UP, DOWN -> center.getRelative(a, 0, b);
+                        case NORTH, SOUTH -> center.getRelative(a, b, 0);
+                        case EAST, WEST -> center.getRelative(0, b, a);
+                        default -> center.getRelative(a, 0, b);
+                    };
+                    if (!target.isEmpty() && target.getType().getHardness() >= 0 && worldGuard.canBuild(player, target.getLocation())) {
+                        target.breakNaturally(tool);
+                    }
                 }
             }
+        } finally {
+            breakingArea = false;
         }
-        breakingArea = false;
     }
 
     // 2 & 3 & 5. 右クリック / スニーク＋右クリック能力
@@ -145,7 +161,7 @@ public class WeaponAbilityListener implements Listener {
             }
         }
 
-// ARES'S CLEAVER
+        // ARES'S CLEAVER
         if ("ares_cleaver".equals(mainId)) {
             if (player.isSneaking()) {
                 if (!checkCooldown(player, "ares-aura")) return;
@@ -168,7 +184,6 @@ public class WeaponAbilityListener implements Listener {
                             return;
                         }
 
-                        // /particle minecraft:dragon_breath ~ ~1 ~ 1.5 0.5 1.5 0.01 50 と同じ描画
                         Location particleLoc = origin.clone().add(0, 1.0, 0);
                         world.spawnParticle(Particle.DRAGON_BREATH, particleLoc, 50, 1.5, 0.5, 1.5, 0.01);
 
@@ -199,7 +214,7 @@ public class WeaponAbilityListener implements Listener {
             }
         }
 
-        // MEDUSA'S SHILD（オフハンド必須＋スニーク＋右クリックでダメージ反射）
+        // MEDUSA'S SHIELD（オフハンド必須＋スニーク＋右クリックでダメージ反射）
         String offId = getId(player.getInventory().getItemInOffHand());
         if ("medusa_shield".equals(offId) && player.isSneaking()) {
             if (!checkCooldown(player, "medusa-shield")) return;
@@ -263,18 +278,141 @@ public class WeaponAbilityListener implements Listener {
 
     @EventHandler
     public void onArrowHit(ProjectileHitEvent event) {
-        if (explosiveArrows.remove(event.getEntity().getUniqueId())) {
-            float power = (float) plugin.getConfig().getDouble("abilities.apollo.explosion-power", 2.5);
-            boolean configBreakBlocks = plugin.getConfig().getBoolean("abilities.apollo.break-blocks", false);
-            Location loc = event.getEntity().getLocation();
-            boolean allowBreak = configBreakBlocks
-                    && (!(event.getEntity().getShooter() instanceof Player shooter) || worldGuard.canBuild(shooter, loc));
-            loc.getWorld().createExplosion(loc, power, false, allowBreak, (Entity) event.getEntity().getShooter());
-            event.getEntity().remove();
+        if (!explosiveArrows.remove(event.getEntity().getUniqueId())) return;
+
+        float power = (float) plugin.getConfig().getDouble("abilities.apollo.explosion-power", 2.5);
+        boolean configBreakBlocks = plugin.getConfig().getBoolean("abilities.apollo.break-blocks", false);
+        boolean damageShooter = plugin.getConfig().getBoolean("abilities.apollo.damage-shooter", false);
+        Location loc = event.getEntity().getLocation();
+        boolean allowBreak = configBreakBlocks
+                && (!(event.getEntity().getShooter() instanceof Player shooter) || worldGuard.canBuild(shooter, loc));
+        Entity shooter = event.getEntity().getShooter() instanceof Entity entity ? entity : null;
+        boolean protectShooter = !damageShooter && shooter instanceof Player;
+        if (protectShooter) protectedApolloShooters.add(shooter.getUniqueId());
+        try {
+            loc.getWorld().createExplosion(loc, power, false, allowBreak, shooter);
+        } finally {
+            if (protectShooter) protectedApolloShooters.remove(shooter.getUniqueId());
+        }
+        event.getEntity().remove();
+    }
+
+    private final Set<UUID> protectedApolloShooters = new HashSet<>();
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDragonElytraImmunity(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player player) || !isWearingDragonElytra(player)) return;
+
+        boolean immuneToEndermen = plugin.getConfig().getBoolean("abilities.dragon-elytra.enderman-immunity", true);
+        boolean immuneToCrystals = plugin.getConfig().getBoolean("abilities.dragon-elytra.end-crystal-immunity", true);
+        if ((immuneToEndermen && event.getDamager() instanceof Enderman)
+                || (immuneToCrystals && event.getDamager() instanceof EnderCrystal)) {
+            event.setCancelled(true);
         }
     }
 
-    // 5. MEDUSA'S SHILD ダメージ反射
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onApolloShooterExplosionDamage(EntityDamageEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_EXPLOSION
+                && event.getCause() != EntityDamageEvent.DamageCause.BLOCK_EXPLOSION) return;
+        if (protectedApolloShooters.contains(event.getEntity().getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDragonElytraHit(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player) || !isWearingDragonElytra(player)) return;
+        double damage = event.getFinalDamage();
+        if (damage <= 0) return;
+
+        UUID uuid = player.getUniqueId();
+        int hits = dragonElytraHits.getOrDefault(uuid, 0) + 1;
+        int hitsPerKnockback = Math.max(1, plugin.getConfig().getInt("abilities.dragon-elytra.knockback-every-hits", 5));
+        if (hits >= hitsPerKnockback) {
+            dragonElytraHits.put(uuid, 0);
+            knockBackNearbyEnemies(player);
+        } else {
+            dragonElytraHits.put(uuid, hits);
+        }
+
+        Attribute maxHealthAttribute = Attribute.MAX_HEALTH;
+        double maxHealth = player.getAttribute(maxHealthAttribute) == null
+                ? 20.0
+                : player.getAttribute(maxHealthAttribute).getValue();
+        double threshold = maxHealth * Math.max(0.0, Math.min(1.0,
+                plugin.getConfig().getDouble("abilities.dragon-elytra.health-threshold", 0.5)));
+        double healthBeforeDamage = player.getHealth();
+        if (healthBeforeDamage > threshold) {
+            dragonElytraLowHealthTriggered.remove(uuid);
+        }
+        double healthAfterDamage = Math.max(0.0, healthBeforeDamage - damage);
+        if (healthAfterDamage <= threshold && !dragonElytraLowHealthTriggered.contains(uuid)) {
+            // Trigger once per drop below the threshold; healing above it re-arms the ability.
+            dragonElytraLowHealthTriggered.add(uuid);
+            if (checkCooldown(player, "dragon-elytra-summon")) {
+                summonEndermen(player);
+            }
+        }
+    }
+
+    private void knockBackNearbyEnemies(Player wearer) {
+        double radius = Math.max(0.0, plugin.getConfig().getDouble("abilities.dragon-elytra.knockback-radius", 5.0));
+        double strength = plugin.getConfig().getDouble("abilities.dragon-elytra.knockback-strength", 1.5);
+        double upward = plugin.getConfig().getDouble("abilities.dragon-elytra.knockback-upward", 0.5);
+        for (Entity entity : wearer.getWorld().getNearbyEntities(wearer.getLocation(), radius, radius, radius)) {
+            if (!(entity instanceof LivingEntity target) || !canAffectLiving(wearer, target)) continue;
+            Vector direction = target.getLocation().toVector().subtract(wearer.getLocation().toVector());
+            if (direction.lengthSquared() < 1.0e-6) {
+                direction = wearer.getLocation().getDirection().multiply(-1);
+            }
+            direction.normalize().multiply(strength).setY(upward);
+            target.setVelocity(direction);
+        }
+        wearer.getWorld().spawnParticle(Particle.DRAGON_BREATH, wearer.getLocation().add(0, 1, 0), 35, 1.0, 0.6, 1.0, 0.03);
+        wearer.getWorld().playSound(wearer.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.6f);
+    }
+
+    private void summonEndermen(Player wearer) {
+        int count = Math.max(1, plugin.getConfig().getInt("abilities.dragon-elytra.summon-count", 5));
+        int radius = Math.max(1, plugin.getConfig().getInt("abilities.dragon-elytra.summon-radius", 6));
+        World world = wearer.getWorld();
+        Location center = wearer.getLocation();
+        for (int i = 0; i < count; i++) {
+            double angle = ThreadLocalRandom.current().nextDouble(0, Math.PI * 2);
+            int x = center.getBlockX() + (int) Math.round(Math.cos(angle) * radius);
+            int z = center.getBlockZ() + (int) Math.round(Math.sin(angle) * radius);
+            Location spawnLocation = world.getHighestBlockAt(x, z).getLocation().add(0.5, 1.0, 0.5);
+            world.spawnEntity(spawnLocation, EntityType.ENDERMAN);
+        }
+        world.spawnParticle(Particle.PORTAL, center.clone().add(0, 1, 0), 80, 1.5, 1.0, 1.5, 0.1);
+        world.playSound(center, Sound.ENTITY_ENDERMAN_SCREAM, 1.0f, 0.8f);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDragonElytraHealing(EntityRegainHealthEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        Attribute maxHealthAttribute = Attribute.MAX_HEALTH;
+        double maxHealth = player.getAttribute(maxHealthAttribute) == null
+                ? 20.0
+                : player.getAttribute(maxHealthAttribute).getValue();
+        double threshold = maxHealth * Math.max(0.0, Math.min(1.0,
+                plugin.getConfig().getDouble("abilities.dragon-elytra.health-threshold", 0.5)));
+        if (player.getHealth() + event.getAmount() > threshold) {
+            dragonElytraLowHealthTriggered.remove(player.getUniqueId());
+        }
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        UUID uuid = event.getPlayer().getUniqueId();
+        dragonElytraHits.remove(uuid);
+        dragonElytraLowHealthTriggered.remove(uuid);
+        reflectingPlayers.remove(uuid);
+        cooldowns.keySet().removeIf(key -> key.startsWith(uuid + ":"));
+    }
+
+    // MEDUSA'S SHIELD ダメージ反射
     @EventHandler
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player victim)) return;
