@@ -2,7 +2,6 @@ package com.example.mythicweapons.items;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -18,19 +17,21 @@ public class ItemFactory {
 
     private final Plugin plugin;
     public final NamespacedKey weaponKey;
-    private final MiniMessage mm = MiniMessage.miniMessage();
+    private static final LegacyComponentSerializer AMPERSAND = LegacyComponentSerializer.builder()
+            .character('&')
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
+            .build();
 
     public ItemFactory(Plugin plugin) {
         this.plugin = plugin;
         this.weaponKey = new NamespacedKey(plugin, "mythic_weapon_id");
     }
 
-    private Component parseText(String text) {
+    public static Component colorize(String text) {
         if (text == null) return Component.empty();
-        Component comp = text.contains("&")
-                ? LegacyComponentSerializer.legacyAmpersand().deserialize(text)
-                : mm.deserialize(text);
-        return comp.decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
+        return AMPERSAND.deserialize(text)
+                .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
     private ItemStack buildFromConfig(Material material, String id, String configKey) {
@@ -40,8 +41,8 @@ public class ItemFactory {
         String rawName = plugin.getConfig().getString("items." + configKey + ".name", id);
         List<String> rawLore = plugin.getConfig().getStringList("items." + configKey + ".lore");
 
-        meta.displayName(parseText(rawName));
-        meta.lore(rawLore.stream().map(this::parseText).toList());
+        meta.displayName(colorize(rawName));
+        meta.lore(rawLore.stream().map(ItemFactory::colorize).toList());
         meta.getPersistentDataContainer().set(weaponKey, PersistentDataType.STRING, id);
         item.setItemMeta(meta);
         return item;
