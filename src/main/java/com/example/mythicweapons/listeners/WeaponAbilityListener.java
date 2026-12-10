@@ -158,38 +158,25 @@ public class WeaponAbilityListener implements Listener {
                 World world = origin.getWorld();
                 if (world == null) return;
 
-                AreaEffectCloud cloud = (AreaEffectCloud) world.spawnEntity(origin, EntityType.AREA_EFFECT_CLOUD);
-                cloud.setParticle(Particle.DRAGON_BREATH);
-                cloud.setColor(Color.fromRGB(200, 30, 255));
-                cloud.setRadius((float) radius);
-                cloud.setRadiusOnUse(0f);
-                cloud.setRadiusPerTick(0f);
-                cloud.setDuration(totalSeconds * 20);
-                cloud.setWaitTime(0);
-                cloud.setSource(player);
-
                 new BukkitRunnable() {
                     int elapsed = 0;
 
                     @Override
                     public void run() {
-                        if (elapsed >= totalSeconds || !cloud.isValid()) {
-                            if (cloud.isValid()) {
-                                cloud.remove();
-                            }
+                        if (elapsed >= totalSeconds || !player.isOnline()) {
                             cancel();
                             return;
                         }
 
-                        Location center = cloud.getLocation();
-                        world.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 0.5, 0), 35, radius * 0.5, 0.4, radius * 0.5, 0.02);
+                        // /particle minecraft:dragon_breath ~ ~1 ~ 1.5 0.5 1.5 0.01 50 と同じ描画
+                        Location particleLoc = origin.clone().add(0, 1.0, 0);
+                        world.spawnParticle(Particle.DRAGON_BREATH, particleLoc, 50, 1.5, 0.5, 1.5, 0.01);
 
-                        for (Entity entity : world.getNearbyEntities(center, radius, 2.5, radius)) {
+                        for (Entity entity : world.getNearbyEntities(origin, radius, 2.5, radius)) {
                             if (entity instanceof LivingEntity living && !entity.equals(player)) {
                                 if (living instanceof Player targetPlayer && !worldGuard.canPvp(player, targetPlayer.getLocation())) {
                                     continue;
                                 }
-                                living.setNoDamageTicks(0);
                                 living.damage(dmgPerSec, player);
                             }
                         }
