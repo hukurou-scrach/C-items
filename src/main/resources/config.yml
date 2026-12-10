@@ -8,6 +8,15 @@ cooldowns:
   apollo-sneak-bow: 8.0
   medusa-shield: 10.0
   dragon-elytra-summon: 90.0
+  hera-command: 12.0
+  poseidon-wave: 8.0
+  demeter-harvest: 15.0
+  athena-aegis: 18.0
+  artemis-shot: 1.5
+  hephaestus-forge: 10.0
+  aphrodite-charm: 14.0
+  hermes-dash: 5.0
+  dionysus-frenzy: 12.0
 
 abilities:
   pickaxe:
@@ -44,6 +53,29 @@ abilities:
     health-threshold: 0.5 # 最大体力の割合
     summon-count: 5
     summon-radius: 6
+  hera:
+    radius: 6.0
+  poseidon:
+    distance: 4.0
+    radius: 4.0
+    damage: 4.0
+  demeter:
+    radius: 6.0
+    healing: 6.0
+  athena:
+    duration-seconds: 5.0
+    damage-reduction: 0.65
+  artemis:
+    glowing-seconds: 8
+  hephaestus:
+    radius: 5.0
+    damage: 6.0
+  aphrodite:
+    radius: 5.0
+  hermes:
+    dash-power: 2.2
+  dionysus:
+    radius: 5.0
 
 messages:
   cooldown: "&cクールダウン中！ あと &e%time%秒"
@@ -91,10 +123,10 @@ items:
       - "&fWith &6Sneak + Shoot"
       - "&6--------------------"
   medusa:
-    name: "&d&lMEDUSA'S SHILD"
+    name: "&d&lMEDUSA'S SHIELD"
     lore:
       - "&d--------------------"
-      - "&fThe &dShild of Medusa"
+      - "&fThe &dShield of Medusa"
       - "&fReflects &d50% &fof all damage"
       - ""
       - "&fwith &dSneak + Right Click"
@@ -118,3 +150,30 @@ items:
       - "&fProvides Netherite Chestplate protection"
       - "&7Only obtainable from the Mining End event"
       - "&d--------------------"
+  hera:
+    name: "&d&lHERA'S SCEPTER"
+    lore: ["&fRight-click to weaken nearby enemies."]
+  poseidon:
+    name: "&b&lPOSEIDON'S TRIDENT"
+    lore: ["&fRight-click to unleash a knockback wave."]
+  demeter:
+    name: "&a&lDEMETER'S SCYTHE"
+    lore: ["&fRight-click to heal nearby players."]
+  athena:
+    name: "&e&lATHENA'S SPEAR"
+    lore: ["&fRight-click to reduce incoming damage temporarily."]
+  artemis:
+    name: "&2&lARTEMIS'S BOW"
+    lore: ["&fArrows reveal hit targets for a short time."]
+  hephaestus:
+    name: "&6&lHEPHAESTUS'S HAMMER"
+    lore: ["&fRight-click to slam and ignite nearby enemies."]
+  aphrodite:
+    name: "&d&lAPHRODITE'S BLADE"
+    lore: ["&fRight-click to charm and slow nearby enemies."]
+  hermes:
+    name: "&f&lHERMES'S SWORD"
+    lore: ["&fRight-click to dash forward with speed."]
+  dionysus:
+    name: "&5&lDIONYSUS'S THYRSUS"
+    lore: ["&fRight-click to disorient nearby enemies."]

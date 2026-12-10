@@ -6,7 +6,7 @@ softdepend: [WorldGuard]
 commands:
   mythicgive:
     description: Give one of the special weapons or Dragon Elytra
-    usage: /mythicgive <pickaxe|axe|cleaver|bow|shield|elytra>
+    usage: /mythicgive <pickaxe|axe|cleaver|bow|shield|elytra|hera|poseidon|demeter|athena|artemis|hephaestus|aphrodite|hermes|dionysus>
     permission: mythicweapons.give
   mythicreload:
     description: Reload MythicWeapons config

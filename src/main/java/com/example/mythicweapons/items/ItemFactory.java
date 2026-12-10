@@ -106,18 +106,34 @@ public class ItemFactory {
 
         ItemMeta meta = item.getItemMeta();
         meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(
-                new NamespacedKey(plugin, "dragon_elytra_armor"),
-                8.0,
-                AttributeModifier.Operation.ADD_NUMBER,
-                EquipmentSlotGroup.CHEST
-        ));
+                new NamespacedKey(plugin, "dragon_elytra_armor"), 8.0,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST));
         meta.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(
-                new NamespacedKey(plugin, "dragon_elytra_toughness"),
-                3.0,
-                AttributeModifier.Operation.ADD_NUMBER,
-                EquipmentSlotGroup.CHEST
-        ));
+                new NamespacedKey(plugin, "dragon_elytra_toughness"), 3.0,
+                AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.CHEST));
         item.setItemMeta(meta);
+        return item;
+    }
+
+    public ItemStack createOlympianWeapon(Material material, String id, String configKey) {
+        ItemStack item = buildFromConfig(material, id, configKey);
+        if (material == Material.BOW) {
+            item.addUnsafeEnchantment(Enchantment.POWER, 5);
+            item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
+            item.addUnsafeEnchantment(Enchantment.INFINITY, 1);
+        } else if (material == Material.TRIDENT) {
+            item.addUnsafeEnchantment(Enchantment.IMPALING, 5);
+            item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
+            item.addUnsafeEnchantment(Enchantment.MENDING, 1);
+        } else if (material == Material.MACE) {
+            item.addUnsafeEnchantment(Enchantment.DENSITY, 5);
+            item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
+            item.addUnsafeEnchantment(Enchantment.MENDING, 1);
+        } else {
+            item.addUnsafeEnchantment(Enchantment.SHARPNESS, 5);
+            item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
+            item.addUnsafeEnchantment(Enchantment.MENDING, 1);
+        }
         return item;
     }
 }
