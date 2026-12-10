@@ -1,5 +1,6 @@
 package com.example.mythicweapons.listeners;
 
+import com.example.mythicweapons.hooks.WorldGuardHook;
 import com.example.mythicweapons.items.ItemFactory;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -28,14 +29,16 @@ public class WeaponAbilityListener implements Listener {
 
     private final Plugin plugin;
     private final ItemFactory factory;
+    private final WorldGuardHook worldGuard;
     private final Set<UUID> explosiveArrows = new HashSet<>();
     private final Set<UUID> reflectingPlayers = new HashSet<>();
     private final Map<String, Long> cooldowns = new HashMap<>();
     private boolean breakingArea = false;
 
-    public WeaponAbilityListener(Plugin plugin, ItemFactory factory) {
+    public WeaponAbilityListener(Plugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
         this.plugin = plugin;
         this.factory = factory;
+        this.worldGuard = worldGuard;
     }
 
     private String getId(ItemStack item) {
@@ -60,6 +63,14 @@ public class WeaponAbilityListener implements Listener {
         }
 
         cooldowns.put(mapKey, now + (long) (cdSeconds * 1000));
+        return true;
+    }
+
+    private boolean canAffectLiving(Player attacker, LivingEntity target) {
+        if (target.equals(attacker)) return false;
+        if (target instanceof Player targetPlayer) {
+            return worldGuard.canPvp(attacker, targetPlayer.getLocation());
+        }
         return true;
     }
 
@@ -88,7 +99,7 @@ public class WeaponAbilityListener implements Listener {
                     case EAST, WEST -> center.getRelative(0, b, a);
                     default -> center.getRelative(a, 0, b);
                 };
-                if (!target.isEmpty() && target.getType().getHardness() >= 0) {
+                if (!target.isEmpty() && target.getType().getHardness() >= 0 && worldGuard.canBuild(player, target.getLocation())) {
                     target.breakNaturally(tool);
                 }
             }
@@ -117,7 +128,7 @@ public class WeaponAbilityListener implements Listener {
                 Location loc = player.getLocation().add(player.getLocation().getDirection().multiply(dist));
                 player.getWorld().spawnParticle(Particle.CLOUD, loc, 80, 2.5, 2.5, 2.5, 0.05);
                 for (Entity entity : player.getWorld().getNearbyEntities(loc, rad, rad, rad)) {
-                    if (entity instanceof LivingEntity living && !entity.equals(player)) {
+                    if (entity instanceof LivingEntity living && canAffectLiving(player, living)) {
                         living.addPotionEffect(new PotionEffect(PotionEffectType.LEVITATION, levTicks, levAmp));
                     }
                 }
@@ -128,7 +139,9 @@ public class WeaponAbilityListener implements Listener {
                 Location strikeLoc = (target != null)
                         ? target.getLocation()
                         : player.getLocation().add(player.getLocation().getDirection().multiply(Math.min(10, maxDist)));
-                player.getWorld().strikeLightning(strikeLoc);
+                if (worldGuard.canPvp(player, strikeLoc)) {
+                    player.getWorld().strikeLightning(strikeLoc);
+                }
             }
         }
 
@@ -160,7 +173,7 @@ public class WeaponAbilityListener implements Listener {
                         }
                         Location center = cloud.getLocation();
                         for (Entity entity : center.getWorld().getNearbyEntities(center, radius, 2.5, radius)) {
-                            if (entity instanceof LivingEntity living && !entity.equals(player)) {
+                            if (entity instanceof LivingEntity living && canAffectLiving(player, living)) {
                                 living.damage(dmgPerSec, player);
                             }
                         }
@@ -249,9 +262,11 @@ public class WeaponAbilityListener implements Listener {
     public void onArrowHit(ProjectileHitEvent event) {
         if (explosiveArrows.remove(event.getEntity().getUniqueId())) {
             float power = (float) plugin.getConfig().getDouble("abilities.apollo.explosion-power", 2.5);
-            boolean breakBlocks = plugin.getConfig().getBoolean("abilities.apollo.break-blocks", false);
+            boolean configBreakBlocks = plugin.getConfig().getBoolean("abilities.apollo.break-blocks", false);
             Location loc = event.getEntity().getLocation();
-            loc.getWorld().createExplosion(loc, power, false, breakBlocks, (Entity) event.getEntity().getShooter());
+            boolean allowBreak = configBreakBlocks
+                    && (!(event.getEntity().getShooter() instanceof Player shooter) || worldGuard.canBuild(shooter, loc));
+            loc.getWorld().createExplosion(loc, power, false, allowBreak, (Entity) event.getEntity().getShooter());
             event.getEntity().remove();
         }
     }
@@ -264,7 +279,7 @@ public class WeaponAbilityListener implements Listener {
 
         double ratio = plugin.getConfig().getDouble("abilities.medusa.reflect-ratio", 0.5);
         double reflected = event.getDamage() * ratio;
-        if (event.getDamager() instanceof LivingEntity attacker) {
+        if (event.getDamager() instanceof LivingEntity attacker && canAffectLiving(victim, attacker)) {
             attacker.damage(reflected, victim);
         }
     }
