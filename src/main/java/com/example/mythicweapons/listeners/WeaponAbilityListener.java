@@ -145,7 +145,7 @@ public class WeaponAbilityListener implements Listener {
             }
         }
 
-        // ARES'S CLEAVER
+// ARES'S CLEAVER
         if ("ares_cleaver".equals(mainId)) {
             if (player.isSneaking()) {
                 if (!checkCooldown(player, "ares-aura")) return;
@@ -155,29 +155,45 @@ public class WeaponAbilityListener implements Listener {
                 int totalSeconds = Math.max(1, (int) Math.round(durationSec));
 
                 Location origin = player.getLocation().clone();
-                AreaEffectCloud cloud = (AreaEffectCloud) origin.getWorld().spawnEntity(origin, EntityType.AREA_EFFECT_CLOUD);
+                World world = origin.getWorld();
+                if (world == null) return;
+
+                AreaEffectCloud cloud = (AreaEffectCloud) world.spawnEntity(origin, EntityType.AREA_EFFECT_CLOUD);
                 cloud.setParticle(Particle.DRAGON_BREATH);
+                cloud.setColor(Color.fromRGB(200, 30, 255));
                 cloud.setRadius((float) radius);
+                cloud.setRadiusOnUse(0f);
+                cloud.setRadiusPerTick(0f);
                 cloud.setDuration(totalSeconds * 20);
+                cloud.setWaitTime(0);
                 cloud.setSource(player);
 
                 new BukkitRunnable() {
-                    int ticks = 0;
+                    int elapsed = 0;
 
                     @Override
                     public void run() {
-                        if (ticks >= totalSeconds || !cloud.isValid()) {
-                            cloud.remove();
+                        if (elapsed >= totalSeconds || !cloud.isValid()) {
+                            if (cloud.isValid()) {
+                                cloud.remove();
+                            }
                             cancel();
                             return;
                         }
+
                         Location center = cloud.getLocation();
-                        for (Entity entity : center.getWorld().getNearbyEntities(center, radius, 2.5, radius)) {
-                            if (entity instanceof LivingEntity living && canAffectLiving(player, living)) {
+                        world.spawnParticle(Particle.DRAGON_BREATH, center.clone().add(0, 0.5, 0), 35, radius * 0.5, 0.4, radius * 0.5, 0.02);
+
+                        for (Entity entity : world.getNearbyEntities(center, radius, 2.5, radius)) {
+                            if (entity instanceof LivingEntity living && !entity.equals(player)) {
+                                if (living instanceof Player targetPlayer && !worldGuard.canPvp(player, targetPlayer.getLocation())) {
+                                    continue;
+                                }
+                                living.setNoDamageTicks(0);
                                 living.damage(dmgPerSec, player);
                             }
                         }
-                        ticks++;
+                        elapsed++;
                     }
                 }.runTaskTimer(plugin, 0L, 20L);
             } else {
