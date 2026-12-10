@@ -8,6 +8,31 @@ cooldowns:
   apollo-sneak-bow: 8.0
   medusa-shield: 10.0
 
+abilities:
+  pickaxe:
+    radius: 1 # 1 = 3x3, 2 = 5x5
+  zeus:
+    lightning-range: 30.0
+    hurricane-distance: 4.0
+    hurricane-radius: 4.0
+    levitation-seconds: 3.0
+    levitation-amplifier: 1
+  ares:
+    dash-power: 3.2
+    dash-upward: 0.35
+    aura-duration-seconds: 5.0
+    aura-radius: 3.5
+    aura-damage-per-second: 2.0
+  apollo:
+    break-blocks: false # trueにすると爆発でブロックが壊れます
+    explosion-power: 2.5
+    sneak-extra-arrows: 15 # 通常1本 + 追加15本 = 16本
+    sneak-spread-yaw: 4.0
+    sneak-spread-pitch: 2.5
+  medusa:
+    reflect-duration-seconds: 2.0
+    reflect-ratio: 0.5 # 0.5 = 50%
+
 messages:
   cooldown: "&cクールダウン中！ あと &e%time%秒"
   reloaded: "&aMythicWeapons の設定を再読み込みしました！"
