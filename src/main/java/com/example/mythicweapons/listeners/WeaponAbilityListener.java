@@ -1,7 +1,6 @@
 package com.example.mythicweapons.listeners;
 
 import com.example.mythicweapons.items.ItemFactory;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -54,9 +53,9 @@ public class WeaponAbilityListener implements Listener {
 
         if (expire != null && now < expire) {
             double remaining = (expire - now) / 1000.0;
-            String msg = plugin.getConfig().getString("messages.cooldown", "<red>Cooldown: %time%s")
+            String msg = plugin.getConfig().getString("messages.cooldown", "&cCooldown: %time%s")
                     .replace("%time%", String.format(Locale.US, "%.1f", remaining));
-            player.sendActionBar(MiniMessage.miniMessage().deserialize(msg));
+            player.sendActionBar(ItemFactory.colorize(msg));
             return false;
         }
 
@@ -147,7 +146,6 @@ public class WeaponAbilityListener implements Listener {
                 }.runTaskTimer(plugin, 0L, 20L);
             } else {
                 if (!checkCooldown(player, "ares-dash")) return;
-                // 前方へ勢いよく突進するダッシュ
                 Vector dir = player.getLocation().getDirection().setY(0);
                 if (dir.lengthSquared() > 0) {
                     dir.normalize().multiply(3.2);
