@@ -2,7 +2,6 @@ package com.example.mythicweapons;
 
 import com.example.mythicweapons.items.ItemFactory;
 import com.example.mythicweapons.listeners.WeaponAbilityListener;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -24,8 +23,8 @@ public class MythicWeaponsPlugin extends JavaPlugin {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (command.getName().equalsIgnoreCase("mythicreload")) {
             reloadConfig();
-            String msg = getConfig().getString("messages.reloaded", "<green>Reloaded!");
-            sender.sendMessage(MiniMessage.miniMessage().deserialize(msg));
+            String msg = getConfig().getString("messages.reloaded", "&aReloaded!");
+            sender.sendMessage(ItemFactory.colorize(msg));
             return true;
         }
 
