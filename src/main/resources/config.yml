@@ -7,6 +7,7 @@ cooldowns:
   apollo-bow: 2.0
   apollo-sneak-bow: 8.0
   medusa-shield: 10.0
+  dragon-elytra-summon: 90.0
 
 abilities:
   pickaxe:
@@ -26,12 +27,23 @@ abilities:
   apollo:
     break-blocks: false # trueにすると爆発でブロックが壊れます
     explosion-power: 2.5
+    damage-shooter: false # trueにすると撃った本人も爆発ダメージを受けます
     sneak-extra-arrows: 15 # 通常1本 + 追加15本 = 16本
     sneak-spread-yaw: 4.0
     sneak-spread-pitch: 2.5
   medusa:
     reflect-duration-seconds: 2.0
     reflect-ratio: 0.5 # 0.5 = 50%
+  dragon-elytra:
+    enderman-immunity: true
+    end-crystal-immunity: true
+    knockback-every-hits: 5
+    knockback-radius: 5.0
+    knockback-strength: 1.5
+    knockback-upward: 0.5
+    health-threshold: 0.5 # 最大体力の割合
+    summon-count: 5
+    summon-radius: 6
 
 messages:
   cooldown: "&cクールダウン中！ あと &e%time%秒"
@@ -88,4 +100,21 @@ items:
       - "&fwith &dSneak + Right Click"
       - ""
       - "&7&o(Needs to be offhanded to work)"
+      - "&d--------------------"
+  dragon-elytra:
+    name: "&d&lDRAGON WINGS"
+    lore:
+      - "&d--------------------"
+      - "&fThese wings give you"
+      - "&dpermanent immunity &fagainst"
+      - "&dEnd Crystals &fand &dEndermen"
+      - ""
+      - "&fThey throw enemies away every &d5 hits &fyou take"
+      - ""
+      - "&fSummons a horde of Endermen"
+      - "&fwhen you drop below &dhalf health"
+      - "&7(90s cooldown)"
+      - ""
+      - "&fProvides Netherite Chestplate protection"
+      - "&7Only obtainable from the Mining End event"
       - "&d--------------------"

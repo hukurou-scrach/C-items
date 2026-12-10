@@ -5,6 +5,9 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -92,6 +95,29 @@ public class ItemFactory {
         ItemStack item = buildFromConfig(Material.SHIELD, "medusa_shield", "medusa");
         item.addUnsafeEnchantment(Enchantment.UNBREAKING, 3);
         item.addUnsafeEnchantment(Enchantment.MENDING, 1);
+        return item;
+    }
+
+    public ItemStack createDragonElytra() {
+        ItemStack item = buildFromConfig(Material.ELYTRA, "dragon_elytra", "dragon-elytra");
+        item.addUnsafeEnchantment(Enchantment.PROTECTION, 4);
+        item.addUnsafeEnchantment(Enchantment.UNBREAKING, 10);
+        item.addUnsafeEnchantment(Enchantment.MENDING, 1);
+
+        ItemMeta meta = item.getItemMeta();
+        meta.addAttributeModifier(Attribute.ARMOR, new AttributeModifier(
+                new NamespacedKey(plugin, "dragon_elytra_armor"),
+                8.0,
+                AttributeModifier.Operation.ADD_NUMBER,
+                EquipmentSlotGroup.CHEST
+        ));
+        meta.addAttributeModifier(Attribute.ARMOR_TOUGHNESS, new AttributeModifier(
+                new NamespacedKey(plugin, "dragon_elytra_toughness"),
+                3.0,
+                AttributeModifier.Operation.ADD_NUMBER,
+                EquipmentSlotGroup.CHEST
+        ));
+        item.setItemMeta(meta);
         return item;
     }
 }

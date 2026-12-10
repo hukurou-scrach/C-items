@@ -15,7 +15,7 @@ import java.util.List;
 
 public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
 
-    private static final List<String> WEAPON_ARGS = List.of("pickaxe", "axe", "cleaver", "bow", "shield");
+    private static final List<String> WEAPON_ARGS = List.of("pickaxe", "axe", "cleaver", "bow", "shield", "elytra");
     private ItemFactory itemFactory;
     private WorldGuardHook worldGuardHook;
 
@@ -50,7 +50,7 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
 
         if (!(sender instanceof Player player)) return true;
         if (args.length == 0) {
-            player.sendMessage("§c使い方: /mythicgive <pickaxe|axe|cleaver|bow|shield>");
+            player.sendMessage("§c使い方: /mythicgive <pickaxe|axe|cleaver|bow|shield|elytra>");
             return true;
         }
 
@@ -60,6 +60,7 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
             case "cleaver" -> player.getInventory().addItem(itemFactory.createAresCleaver());
             case "bow" -> player.getInventory().addItem(itemFactory.createApolloBow());
             case "shield" -> player.getInventory().addItem(itemFactory.createMedusaShield());
+            case "elytra" -> player.getInventory().addItem(itemFactory.createDragonElytra());
             default -> player.sendMessage("§c不明なアイテムです。");
         }
         return true;
