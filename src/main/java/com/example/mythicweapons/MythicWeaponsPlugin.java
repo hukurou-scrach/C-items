@@ -1,5 +1,6 @@
 package com.example.mythicweapons;
 
+import com.example.mythicweapons.hooks.WorldGuardHook;
 import com.example.mythicweapons.items.ItemFactory;
 import com.example.mythicweapons.listeners.WeaponAbilityListener;
 import org.bukkit.command.Command;
@@ -16,12 +17,19 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
 
     private static final List<String> WEAPON_ARGS = List.of("pickaxe", "axe", "cleaver", "bow", "shield");
     private ItemFactory itemFactory;
+    private WorldGuardHook worldGuardHook;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
         this.itemFactory = new ItemFactory(this);
-        getServer().getPluginManager().registerEvents(new WeaponAbilityListener(this, itemFactory), this);
+        this.worldGuardHook = new WorldGuardHook();
+
+        if (worldGuardHook.isEnabled()) {
+            getLogger().info("WorldGuard を検知しました。保護領域の判定を有効化します。");
+        }
+
+        getServer().getPluginManager().registerEvents(new WeaponAbilityListener(this, itemFactory, worldGuardHook), this);
 
         if (getCommand("mythicgive") != null) {
             getCommand("mythicgive").setTabCompleter(this);
