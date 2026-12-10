@@ -1,0 +1,223 @@
+package com.example.mythicweapons.listeners;
+
+import com.example.mythicweapons.hooks.WorldGuardHook;
+import com.example.mythicweapons.items.ItemFactory;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.Sound;
+import org.bukkit.World;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityShootBowEvent;
+import org.bukkit.event.entity.ProjectileHitEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.Vector;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+public class OlympianWeaponListener implements Listener {
+    private final Plugin plugin;
+    private final ItemFactory factory;
+    private final WorldGuardHook worldGuard;
+    private final Map<String, Long> cooldowns = new HashMap<>();
+    private final Map<UUID, Long> athenaGuard = new HashMap<>();
+    private final Set<UUID> artemisArrows = new HashSet<>();
+
+    public OlympianWeaponListener(Plugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
+        this.plugin = plugin;
+        this.factory = factory;
+        this.worldGuard = worldGuard;
+    }
+
+    private String itemId(ItemStack item) {
+        if (item == null || !item.hasItemMeta()) return null;
+        return item.getItemMeta().getPersistentDataContainer().get(factory.weaponKey, PersistentDataType.STRING);
+    }
+
+    private boolean ready(Player player, String key, double defaultSeconds) {
+        double seconds = plugin.getConfig().getDouble("cooldowns." + key, defaultSeconds);
+        String mapKey = player.getUniqueId() + ":" + key;
+        long now = System.currentTimeMillis();
+        long expires = cooldowns.getOrDefault(mapKey, 0L);
+        if (now < expires) {
+            String text = plugin.getConfig().getString("messages.cooldown", "&cクールダウン中！ あと &e%time%秒")
+                    .replace("%time%", String.format(Locale.US, "%.1f", (expires - now) / 1000.0));
+            player.sendActionBar(ItemFactory.colorize(text));
+            return false;
+        }
+        cooldowns.put(mapKey, now + (long) (Math.max(0, seconds) * 1000));
+        return true;
+    }
+
+    private boolean canAffect(Player attacker, LivingEntity target) {
+        if (target.equals(attacker)) return false;
+        return !(target instanceof Player targetPlayer) || worldGuard.canPvp(attacker, targetPlayer.getLocation());
+    }
+
+    private void forNearby(Player player, double radius, EntityAction action) {
+        for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), radius, radius, radius)) {
+            if (entity instanceof LivingEntity living && canAffect(player, living)) action.apply(living);
+        }
+    }
+
+    @EventHandler
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
+
+        Player player = event.getPlayer();
+        String id = itemId(player.getInventory().getItemInMainHand());
+        switch (id == null ? "" : id) {
+            case "hera_scepter" -> {
+                if (!ready(player, "hera-command", 12)) return;
+                double radius = plugin.getConfig().getDouble("abilities.hera.radius", 6.0);
+                forNearby(player, radius, target -> target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 1)));
+                burst(player, Particle.ENCHANT, Sound.ITEM_TRIDENT_RETURN, 30);
+            }
+            case "poseidon_trident" -> {
+                if (!ready(player, "poseidon-wave", 8)) return;
+                double distance = plugin.getConfig().getDouble("abilities.poseidon.distance", 4.0);
+                double radius = plugin.getConfig().getDouble("abilities.poseidon.radius", 4.0);
+                Location center = player.getLocation().add(player.getLocation().getDirection().multiply(distance));
+                player.getWorld().spawnParticle(Particle.SPLASH, center, 100, 1.5, 1.0, 1.5, 0.2);
+                for (Entity entity : player.getWorld().getNearbyEntities(center, radius, radius, radius)) {
+                    if (entity instanceof LivingEntity target && canAffect(player, target)) {
+                        Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector());
+                        if (push.lengthSquared() > 0) push.normalize().multiply(1.4).setY(0.45);
+                        target.setVelocity(push);
+                        target.damage(plugin.getConfig().getDouble("abilities.poseidon.damage", 4.0), player);
+                    }
+                }
+                player.getWorld().playSound(center, Sound.ITEM_TRIDENT_RIPTIDE_1, 1, 1);
+            }
+            case "demeter_scythe" -> {
+                if (!ready(player, "demeter-harvest", 15)) return;
+                double radius = plugin.getConfig().getDouble("abilities.demeter.radius", 6.0);
+                double healing = plugin.getConfig().getDouble("abilities.demeter.healing", 6.0);
+                for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), radius, radius, radius)) {
+                    if (entity instanceof Player ally) {
+                        double max = ally.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH) == null ? 20.0
+                                : ally.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH).getValue();
+                        ally.setHealth(Math.min(max, ally.getHealth() + healing));
+                        ally.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 60, 0));
+                    }
+                }
+                player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1, 0), 35, 1, 0.8, 1, 0.1);
+                player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.5f);
+            }
+            case "athena_spear" -> {
+                if (!ready(player, "athena-aegis", 18)) return;
+                double seconds = plugin.getConfig().getDouble("abilities.athena.duration-seconds", 5.0);
+                long expiry = System.currentTimeMillis() + (long) (seconds * 1000);
+                athenaGuard.put(player.getUniqueId(), expiry);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> athenaGuard.remove(player.getUniqueId(), expiry), Math.max(1L, (long) (seconds * 20)));
+                burst(player, Particle.END_ROD, Sound.ITEM_SHIELD_BLOCK, 35);
+            }
+            case "hephaestus_hammer" -> {
+                if (!ready(player, "hephaestus-forge", 10)) return;
+                double radius = plugin.getConfig().getDouble("abilities.hephaestus.radius", 5.0);
+                double damage = plugin.getConfig().getDouble("abilities.hephaestus.damage", 6.0);
+                forNearby(player, radius, target -> {
+                    target.damage(damage, player);
+                    target.setFireTicks(Math.max(target.getFireTicks(), 60));
+                    Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector());
+                    if (push.lengthSquared() > 0) target.setVelocity(push.normalize().multiply(1.1).setY(0.5));
+                });
+                burst(player, Particle.FLAME, Sound.ITEM_MACE_SMASH_GROUND, 60);
+            }
+            case "aphrodite_blade" -> {
+                if (!ready(player, "aphrodite-charm", 14)) return;
+                double radius = plugin.getConfig().getDouble("abilities.aphrodite.radius", 5.0);
+                forNearby(player, radius, target -> {
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 80, 0));
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 80, 0));
+                });
+                burst(player, Particle.HEART, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 25);
+            }
+            case "hermes_sword" -> {
+                if (!ready(player, "hermes-dash", 5)) return;
+                Vector direction = player.getLocation().getDirection().normalize()
+                        .multiply(plugin.getConfig().getDouble("abilities.hermes.dash-power", 2.2));
+                direction.setY(Math.max(0.2, direction.getY() + 0.25));
+                player.setVelocity(direction);
+                player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 60, 1));
+                burst(player, Particle.CLOUD, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 20);
+            }
+            case "dionysus_thyrsus" -> {
+                if (!ready(player, "dionysus-frenzy", 12)) return;
+                double radius = plugin.getConfig().getDouble("abilities.dionysus.radius", 5.0);
+                forNearby(player, radius, target -> {
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 100, 0));
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 0));
+                });
+                burst(player, Particle.SPELL_MOB, Sound.ENTITY_WITCH_DRINK, 35);
+            }
+            default -> { }
+        }
+    }
+
+    @EventHandler
+    public void onArtemisBowShoot(EntityShootBowEvent event) {
+        if (!(event.getEntity() instanceof Player player) || !"artemis_bow".equals(itemId(event.getBow()))) return;
+        if (!ready(player, "artemis-shot", 1.5)) {
+            event.setCancelled(true);
+            return;
+        }
+        if (event.getProjectile() instanceof Arrow arrow) artemisArrows.add(arrow.getUniqueId());
+    }
+
+    @EventHandler
+    public void onArtemisArrowHit(ProjectileHitEvent event) {
+        if (!artemisArrows.remove(event.getEntity().getUniqueId())) return;
+        if (!(event.getHitEntity() instanceof LivingEntity target)) return;
+        if (!(event.getEntity().getShooter() instanceof Player shooter) || !canAffect(shooter, target)) return;
+        target.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING,
+                Math.max(1, plugin.getConfig().getInt("abilities.artemis.glowing-seconds", 8)) * 20, 0));
+        target.getWorld().spawnParticle(Particle.CRIT, target.getLocation().add(0, 1, 0), 12, 0.3, 0.4, 0.3, 0.1);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onAthenaGuard(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        Long expiry = athenaGuard.get(player.getUniqueId());
+        if (expiry == null) return;
+        if (System.currentTimeMillis() >= expiry) {
+            athenaGuard.remove(player.getUniqueId());
+            return;
+        }
+        double reduction = plugin.getConfig().getDouble("abilities.athena.damage-reduction", 0.65);
+        event.setDamage(event.getDamage() * (1.0 - Math.max(0.0, Math.min(1.0, reduction))));
+    }
+
+    private void burst(Player player, Particle particle, Sound sound, int count) {
+        Location location = player.getLocation().add(0, 1, 0);
+        player.getWorld().spawnParticle(particle, location, count, 0.7, 0.8, 0.7, 0.05);
+        player.playSound(location, sound, 1, 1);
+    }
+
+    @FunctionalInterface
+    private interface EntityAction {
+        void apply(LivingEntity entity);
+    }
+}
