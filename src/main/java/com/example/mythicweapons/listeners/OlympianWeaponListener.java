@@ -171,7 +171,7 @@ public class OlympianWeaponListener implements Listener {
                     target.addPotionEffect(new PotionEffect(PotionEffectType.NAUSEA, 100, 0));
                     target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 0));
                 });
-                burst(player, Particle.SPELL_MOB, Sound.ENTITY_WITCH_DRINK, 35);
+                burst(player, Particle.WITCH, Sound.ENTITY_WITCH_DRINK, 35);
             }
             default -> { }
         }
