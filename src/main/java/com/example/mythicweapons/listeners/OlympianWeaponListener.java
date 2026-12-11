@@ -90,12 +90,27 @@ public class OlympianWeaponListener implements Listener {
         String id = itemId(player.getInventory().getItemInMainHand());
         switch (id == null ? "" : id) {
             case "hera_scepter" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "hera-blessing", 12)) return;
+                    int duration = plugin.getConfig().getInt("abilities.hera.blessing-seconds", 8) * 20;
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, duration, 1));
+                    burst(player, Particle.ENCHANT, Sound.ITEM_TRIDENT_RETURN, 20);
+                    return;
+                }
                 if (!ready(player, "hera-command", 12)) return;
                 double radius = plugin.getConfig().getDouble("abilities.hera.radius", 6.0);
                 forNearby(player, radius, target -> target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 1)));
                 burst(player, Particle.ENCHANT, Sound.ITEM_TRIDENT_RETURN, 30);
             }
             case "poseidon_trident" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "poseidon-breath", 15)) return;
+                    int duration = plugin.getConfig().getInt("abilities.poseidon.breath-seconds", 12) * 20;
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.WATER_BREATHING, duration, 0));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.DOLPHINS_GRACE, duration, 0));
+                    burst(player, Particle.SPLASH, Sound.ITEM_TRIDENT_RIPTIDE_1, 35);
+                    return;
+                }
                 if (!ready(player, "poseidon-wave", 8)) return;
                 double distance = plugin.getConfig().getDouble("abilities.poseidon.distance", 4.0);
                 double radius = plugin.getConfig().getDouble("abilities.poseidon.radius", 4.0);
@@ -112,6 +127,20 @@ public class OlympianWeaponListener implements Listener {
                 player.getWorld().playSound(center, Sound.ITEM_TRIDENT_RIPTIDE_1, 1, 1);
             }
             case "demeter_scythe" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "demeter-feast", 15)) return;
+                    double saturation = (float) plugin.getConfig().getDouble("abilities.demeter.feast-saturation", 8.0);
+                    double radius = plugin.getConfig().getDouble("abilities.demeter.radius", 6.0);
+                    for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), radius, radius, radius)) {
+                        if (entity instanceof Player ally) {
+                            ally.setFoodLevel(20);
+                            ally.setSaturation((float) Math.min(20.0, ally.getSaturation() + saturation));
+                        }
+                    }
+                    player.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, player.getLocation().add(0, 1, 0), 35, 1, 0.8, 1, 0.1);
+                    player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.5f);
+                    return;
+                }
                 if (!ready(player, "demeter-harvest", 15)) return;
                 double radius = plugin.getConfig().getDouble("abilities.demeter.radius", 6.0);
                 double healing = plugin.getConfig().getDouble("abilities.demeter.healing", 6.0);
@@ -127,6 +156,13 @@ public class OlympianWeaponListener implements Listener {
                 player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1, 1.5f);
             }
             case "athena_spear" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "athena-ward", 18)) return;
+                    int duration = plugin.getConfig().getInt("abilities.athena.ward-seconds", 8) * 20;
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, duration, 1));
+                    burst(player, Particle.END_ROD, Sound.ITEM_SHIELD_BLOCK, 35);
+                    return;
+                }
                 if (!ready(player, "athena-aegis", 18)) return;
                 double seconds = plugin.getConfig().getDouble("abilities.athena.duration-seconds", 5.0);
                 long expiry = System.currentTimeMillis() + (long) (seconds * 1000);
@@ -135,6 +171,14 @@ public class OlympianWeaponListener implements Listener {
                 burst(player, Particle.END_ROD, Sound.ITEM_SHIELD_BLOCK, 35);
             }
             case "hephaestus_hammer" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "hephaestus-blessing", 15)) return;
+                    int duration = plugin.getConfig().getInt("abilities.hephaestus.blessing-seconds", 8) * 20;
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, duration, 0));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.FIRE_RESISTANCE, duration, 0));
+                    burst(player, Particle.FLAME, Sound.ITEM_MACE_SMASH_GROUND, 35);
+                    return;
+                }
                 if (!ready(player, "hephaestus-forge", 10)) return;
                 double radius = plugin.getConfig().getDouble("abilities.hephaestus.radius", 5.0);
                 double damage = plugin.getConfig().getDouble("abilities.hephaestus.damage", 6.0);
@@ -147,6 +191,18 @@ public class OlympianWeaponListener implements Listener {
                 burst(player, Particle.FLAME, Sound.ITEM_MACE_SMASH_GROUND, 60);
             }
             case "aphrodite_blade" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "aphrodite-pull", 12)) return;
+                    double radius = plugin.getConfig().getDouble("abilities.aphrodite.pull-radius", 6.0);
+                    double strength = plugin.getConfig().getDouble("abilities.aphrodite.pull-strength", 1.2);
+                    for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), radius, radius, radius)) {
+                        if (!(entity instanceof LivingEntity target) || !canAffect(player, target)) continue;
+                        Vector pull = player.getLocation().toVector().subtract(target.getLocation().toVector());
+                        if (pull.lengthSquared() > 0) target.setVelocity(pull.normalize().multiply(strength).setY(0.25));
+                    }
+                    burst(player, Particle.HEART, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 25);
+                    return;
+                }
                 if (!ready(player, "aphrodite-charm", 14)) return;
                 double radius = plugin.getConfig().getDouble("abilities.aphrodite.radius", 5.0);
                 forNearby(player, radius, target -> {
@@ -156,6 +212,13 @@ public class OlympianWeaponListener implements Listener {
                 burst(player, Particle.HEART, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 25);
             }
             case "hermes_sword" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "hermes-vanish", 15)) return;
+                    int duration = plugin.getConfig().getInt("abilities.hermes.vanish-seconds", 6) * 20;
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, duration, 0));
+                    burst(player, Particle.CLOUD, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 20);
+                    return;
+                }
                 if (!ready(player, "hermes-dash", 5)) return;
                 Vector direction = player.getLocation().getDirection().normalize()
                         .multiply(plugin.getConfig().getDouble("abilities.hermes.dash-power", 2.2));
@@ -165,6 +228,14 @@ public class OlympianWeaponListener implements Listener {
                 burst(player, Particle.CLOUD, Sound.ENTITY_PLAYER_ATTACK_SWEEP, 20);
             }
             case "dionysus_thyrsus" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "dionysus-toast", 15)) return;
+                    player.setFoodLevel(20);
+                    player.setSaturation((float) Math.min(20.0,
+                            player.getSaturation() + plugin.getConfig().getDouble("abilities.dionysus.toast-saturation", 8.0)));
+                    burst(player, Particle.WITCH, Sound.ENTITY_WITCH_DRINK, 35);
+                    return;
+                }
                 if (!ready(player, "dionysus-frenzy", 12)) return;
                 double radius = plugin.getConfig().getDouble("abilities.dionysus.radius", 5.0);
                 forNearby(player, radius, target -> {
@@ -172,6 +243,19 @@ public class OlympianWeaponListener implements Listener {
                     target.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 100, 0));
                 });
                 burst(player, Particle.WITCH, Sound.ENTITY_WITCH_DRINK, 35);
+            }
+            case "artemis_bow" -> {
+                if (player.isSneaking()) {
+                    if (!ready(player, "artemis-quiver", 15)) return;
+                    int count = Math.max(1, plugin.getConfig().getInt("abilities.artemis.quiver-arrows", 8));
+                    player.getInventory().addItem(new ItemStack(org.bukkit.Material.SPECTRAL_ARROW, count));
+                    burst(player, Particle.CRIT, Sound.ITEM_CROSSBOW_LOADING_END, 25);
+                    return;
+                }
+                if (!ready(player, "artemis-focus", 10)) return;
+                int duration = plugin.getConfig().getInt("abilities.artemis.focus-seconds", 8) * 20;
+                player.addPotionEffect(new PotionEffect(PotionEffectType.LUCK, duration, 0));
+                burst(player, Particle.CRIT, Sound.ITEM_CROSSBOW_LOADING_END, 25);
             }
             default -> { }
         }

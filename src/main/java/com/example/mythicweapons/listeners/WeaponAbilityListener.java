@@ -19,6 +19,7 @@ import org.bukkit.event.entity.EntityShootBowEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.Plugin;
@@ -126,11 +127,49 @@ public class WeaponAbilityListener implements Listener {
     // 2 & 3 & 5. 右クリック / スニーク＋右クリック能力
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
 
         Player player = event.getPlayer();
         String mainId = getId(player.getInventory().getItemInMainHand());
+
+        if ("3x3_pickaxe".equals(mainId)) {
+            if (player.isSneaking()) {
+                if (!checkCooldown(player, "pickaxe-vision")) return;
+                int duration = plugin.getConfig().getInt("abilities.pickaxe.vision-seconds", 10) * 20;
+                player.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, duration, 0));
+                return;
+            }
+            if (!checkCooldown(player, "pickaxe-focus")) return;
+            int duration = plugin.getConfig().getInt("abilities.pickaxe.focus-seconds", 6) * 20;
+            player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, duration, 1));
+            return;
+        }
+
+        if (isWearingDragonElytra(player) && (mainId == null || "dragon_elytra".equals(mainId))) {
+            if (player.isSneaking()) {
+                if (!checkCooldown(player, "dragon-elytra-breath")) return;
+                double radius = plugin.getConfig().getDouble("abilities.dragon-elytra.breath-radius", 5.0);
+                double damage = plugin.getConfig().getDouble("abilities.dragon-elytra.breath-damage", 5.0);
+                for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), radius, radius, radius)) {
+                    if (entity instanceof LivingEntity target && canAffectLiving(player, target)) {
+                        target.damage(damage, player);
+                        target.setFireTicks(Math.max(target.getFireTicks(), 100));
+                    }
+                }
+                player.getWorld().spawnParticle(Particle.DRAGON_BREATH, player.getLocation().add(0, 1, 0), 60, 1.5, 0.8, 1.5, 0.05);
+                player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_SHOOT, 1.0f, 1.0f);
+                return;
+            }
+            if (!checkCooldown(player, "dragon-elytra-surge")) return;
+            Vector surge = player.getLocation().getDirection().normalize()
+                    .multiply(plugin.getConfig().getDouble("abilities.dragon-elytra.surge-power", 1.8));
+            surge.setY(Math.max(0.35, surge.getY()));
+            player.setVelocity(surge);
+            player.getWorld().spawnParticle(Particle.CLOUD, player.getLocation(), 30, 0.5, 0.5, 0.5, 0.05);
+            return;
+        }
 
         // ZEUS'S AXE
         if ("zeus_axe".equals(mainId)) {
@@ -214,15 +253,29 @@ public class WeaponAbilityListener implements Listener {
             }
         }
 
-        // MEDUSA'S SHIELD（オフハンド必須＋スニーク＋右クリックでダメージ反射）
+        // MEDUSA'S SHIELD（オフハンド必須）
         String offId = getId(player.getInventory().getItemInOffHand());
-        if ("medusa_shield".equals(offId) && player.isSneaking()) {
-            if (!checkCooldown(player, "medusa-shield")) return;
-            long reflectTicks = (long) (plugin.getConfig().getDouble("abilities.medusa.reflect-duration-seconds", 2.0) * 20);
-            UUID uuid = player.getUniqueId();
-            reflectingPlayers.add(uuid);
-            player.getWorld().spawnParticle(Particle.PORTAL, player.getLocation().add(0, 1, 0), 25, 0.6, 0.8, 0.6, 0.1);
-            Bukkit.getScheduler().runTaskLater(plugin, () -> reflectingPlayers.remove(uuid), Math.max(1L, reflectTicks));
+        if ("medusa_shield".equals(offId)) {
+            if (player.isSneaking()) {
+                if (!checkCooldown(player, "medusa-shield")) return;
+                long reflectTicks = (long) (plugin.getConfig().getDouble("abilities.medusa.reflect-duration-seconds", 2.0) * 20);
+                UUID uuid = player.getUniqueId();
+                reflectingPlayers.add(uuid);
+                player.getWorld().spawnParticle(Particle.PORTAL, player.getLocation().add(0, 1, 0), 25, 0.6, 0.8, 0.6, 0.1);
+                Bukkit.getScheduler().runTaskLater(plugin, () -> reflectingPlayers.remove(uuid), Math.max(1L, reflectTicks));
+            } else {
+                if (!checkCooldown(player, "medusa-gaze")) return;
+                double radius = plugin.getConfig().getDouble("abilities.medusa.gaze-radius", 5.0);
+                int duration = plugin.getConfig().getInt("abilities.medusa.gaze-seconds", 4) * 20;
+                for (Entity entity : player.getWorld().getNearbyEntities(player.getLocation(), radius, radius, radius)) {
+                    if (entity instanceof LivingEntity target && canAffectLiving(player, target)) {
+                        target.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, duration, 10));
+                        target.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, duration, 1));
+                    }
+                }
+                player.getWorld().spawnParticle(Particle.CRIT, player.getLocation().add(0, 1, 0), 35, 0.8, 0.8, 0.8, 0.05);
+                player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1.0f, 0.7f);
+            }
         }
     }
 
