@@ -185,7 +185,7 @@ public class WeaponAbilityListener implements Listener {
                         }
 
                         Location particleLoc = origin.clone().add(0, 1.0, 0);
-                        world.spawnParticle(Particle.DRAGON_BREATH, particleLoc, 50, 1.5, 0.5, 1.5, 0.01);
+                        world.spawnParticle(Particle.DRAGON_BREATH, particleLoc, 50, 1.5, 0.5, 1.5, 0.01, 1.0f);
 
                         for (Entity entity : world.getNearbyEntities(origin, radius, 2.5, radius)) {
                             if (entity instanceof LivingEntity living && !entity.equals(player)) {
@@ -372,7 +372,7 @@ public class WeaponAbilityListener implements Listener {
             direction.normalize().multiply(strength).setY(upward);
             target.setVelocity(direction);
         }
-        wearer.getWorld().spawnParticle(Particle.DRAGON_BREATH, wearer.getLocation().add(0, 1, 0), 35, 1.0, 0.6, 1.0, 0.03);
+        wearer.getWorld().spawnParticle(Particle.DRAGON_BREATH, wearer.getLocation().add(0, 1, 0), 35, 1.0, 0.6, 1.0, 0.03, 1.0f);
         wearer.getWorld().playSound(wearer.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.6f);
     }
 
