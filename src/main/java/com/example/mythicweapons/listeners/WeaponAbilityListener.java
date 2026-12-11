@@ -185,7 +185,7 @@ public class WeaponAbilityListener implements Listener {
                         }
 
                         Location particleLoc = origin.clone().add(0, 1.0, 0);
-                        world.spawnParticle(Particle.DRAGON_BREATH, particleLoc, 50, 1.5, 0.5, 1.5, 0.01);
+                        world.spawnParticle(Particle.DRAGON_BREATH, particleLoc, 50, 1.5, 0.5, 1.5, 0.01, 1.0f);
 
                         for (Entity entity : world.getNearbyEntities(origin, radius, 2.5, radius)) {
                             if (entity instanceof LivingEntity living && !entity.equals(player)) {
