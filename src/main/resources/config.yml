@@ -1,4 +1,6 @@
 cooldowns:
+  pickaxe-focus: 8.0
+  pickaxe-vision: 12.0
   pickaxe: 1.0
   zeus-lightning: 5.0
   zeus-hurricane: 12.0
@@ -6,21 +8,36 @@ cooldowns:
   ares-aura: 15.0
   apollo-bow: 2.0
   apollo-sneak-bow: 8.0
+  medusa-gaze: 12.0
   medusa-shield: 10.0
+  dragon-elytra-surge: 10.0
+  dragon-elytra-breath: 15.0
   dragon-elytra-summon: 90.0
   hera-command: 12.0
+  hera-blessing: 12.0
   poseidon-wave: 8.0
+  poseidon-breath: 15.0
   demeter-harvest: 15.0
+  demeter-feast: 15.0
   athena-aegis: 18.0
+  athena-ward: 18.0
   artemis-shot: 1.5
+  artemis-focus: 10.0
+  artemis-quiver: 15.0
   hephaestus-forge: 10.0
+  hephaestus-blessing: 15.0
   aphrodite-charm: 14.0
+  aphrodite-pull: 12.0
   hermes-dash: 5.0
+  hermes-vanish: 15.0
   dionysus-frenzy: 12.0
+  dionysus-toast: 15.0
 
 abilities:
   pickaxe:
     radius: 1 # 1 = 3x3, 2 = 5x5
+    focus-seconds: 6
+    vision-seconds: 10
   zeus:
     lightning-range: 30.0
     hurricane-distance: 4.0
@@ -43,6 +60,8 @@ abilities:
   medusa:
     reflect-duration-seconds: 2.0
     reflect-ratio: 0.5 # 0.5 = 50%
+    gaze-radius: 5.0
+    gaze-seconds: 4
   dragon-elytra:
     enderman-immunity: true
     end-crystal-immunity: true
@@ -53,29 +72,43 @@ abilities:
     health-threshold: 0.5 # 最大体力の割合
     summon-count: 5
     summon-radius: 6
+    surge-power: 1.8
+    breath-radius: 5.0
+    breath-damage: 5.0
   hera:
     radius: 6.0
+    blessing-seconds: 8
   poseidon:
     distance: 4.0
     radius: 4.0
     damage: 4.0
+    breath-seconds: 12
   demeter:
     radius: 6.0
     healing: 6.0
+    feast-saturation: 8.0
   athena:
     duration-seconds: 5.0
     damage-reduction: 0.65
+    ward-seconds: 8
   artemis:
     glowing-seconds: 8
+    focus-seconds: 8
+    quiver-arrows: 8
   hephaestus:
     radius: 5.0
     damage: 6.0
+    blessing-seconds: 8
   aphrodite:
     radius: 5.0
+    pull-radius: 6.0
+    pull-strength: 1.2
   hermes:
     dash-power: 2.2
+    vanish-seconds: 6
   dionysus:
     radius: 5.0
+    toast-saturation: 8.0
 
 messages:
   cooldown: "&cクールダウン中！ あと &e%time%秒"
@@ -86,7 +119,12 @@ items:
     name: "&f&kAA&r &b&l3X3 PICKAXE &f&kAA"
     lore:
       - "&b--------------------"
-      - "&fMines in a &b3x3 &fRadius!"
+      - "&fThe &bPickaxe of the Miner"
+      - "&fGrants &bHaste"
+      - "&fWith &bRight Click"
+      - ""
+      - "&fGrants &bNight Vision"
+      - "&fWith &bSneak + Right Click"
       - "&b--------------------"
   zeus:
     name: "&b&lZEUS'S AXE"
@@ -118,33 +156,38 @@ items:
       - "&6--------------------"
       - "&fThe &6Bow of Apollo"
       - "&fShoots &6explosive arrows"
+      - "&fWith &6Right Click"
       - ""
-      - "&fShoot 16 arrows &6at once"
-      - "&fWith &6Sneak + Shoot"
+      - "&fShoots a &616-arrow volley"
+      - "&fWith &6Sneak + Right Click"
+      - ""
       - "&6--------------------"
   medusa:
     name: "&d&lMEDUSA'S SHIELD"
     lore:
       - "&d--------------------"
       - "&fThe &dShield of Medusa"
-      - "&fReflects &d50% &fof all damage"
+      - "&fPetrifies nearby enemies"
+      - "&fWith &dRight Click"
       - ""
-      - "&fwith &dSneak + Right Click"
-      - ""
+      - "&fReflects &d50% &fof damage"
+      - "&fWith &dSneak + Right Click"
       - "&7&o(Needs to be offhanded to work)"
       - "&d--------------------"
   dragon-elytra:
     name: "&d&lDRAGON WINGS"
     lore:
       - "&d--------------------"
-      - "&fThese wings give you"
-      - "&dpermanent immunity &fagainst"
-      - "&dEnd Crystals &fand &dEndermen"
+      - "&fThe &dWings of the Ender Dragon"
+      - "&fSurge forward"
+      - "&fWith &dRight Click"
       - ""
-      - "&fThey throw enemies away every &d5 hits &fyou take"
+      - "&fBreathe &ddragon fire"
+      - "&fWith &dSneak + Right Click"
       - ""
-      - "&fSummons a horde of Endermen"
-      - "&fwhen you drop below &dhalf health"
+      - "&dImmune to Endermen and End Crystals"
+      - "&fKnocks enemies back every &d5 hits"
+      - "&fSummons Endermen below &dhalf health"
       - "&7(90s cooldown)"
       - ""
       - "&fProvides Netherite Chestplate protection"
@@ -152,28 +195,102 @@ items:
       - "&d--------------------"
   hera:
     name: "&d&lHERA'S SCEPTER"
-    lore: ["&fRight-click to weaken nearby enemies."]
+    lore:
+      - "&d--------------------"
+      - "&fThe &dScepter of Hera"
+      - "&fWeakens nearby enemies"
+      - "&fWith &dRight Click"
+      - ""
+      - "&fGrants &dJump Boost"
+      - "&fWith &dSneak + Right Click"
+      - "&d--------------------"
   poseidon:
     name: "&b&lPOSEIDON'S TRIDENT"
-    lore: ["&fRight-click to unleash a knockback wave."]
+    lore:
+      - "&b--------------------"
+      - "&fThe &bTrident of Poseidon"
+      - "&fUnleashes a &bknockback wave"
+      - "&fWith &bRight Click"
+      - ""
+      - "&fGrants &bWater Breathing"
+      - "&fWith &bSneak + Right Click"
+      - "&b--------------------"
   demeter:
     name: "&a&lDEMETER'S SCYTHE"
-    lore: ["&fRight-click to heal nearby players."]
+    lore:
+      - "&a--------------------"
+      - "&fThe &aScythe of Demeter"
+      - "&fHeals nearby players"
+      - "&fWith &aRight Click"
+      - ""
+      - "&fFeeds nearby allies"
+      - "&fWith &aSneak + Right Click"
+      - "&a--------------------"
   athena:
     name: "&e&lATHENA'S SPEAR"
-    lore: ["&fRight-click to reduce incoming damage temporarily."]
+    lore:
+      - "&e--------------------"
+      - "&fThe &eSpear of Athena"
+      - "&fReduces incoming damage"
+      - "&fWith &eRight Click"
+      - ""
+      - "&fCreates an &eabsorption ward"
+      - "&fWith &eSneak + Right Click"
+      - "&e--------------------"
   artemis:
     name: "&2&lARTEMIS'S BOW"
-    lore: ["&fArrows reveal hit targets for a short time."]
+    lore:
+      - "&2--------------------"
+      - "&fThe &2Bow of Artemis"
+      - "&fGrants &2Luck"
+      - "&fWith &2Right Click"
+      - ""
+      - "&fAdds &28 spectral arrows"
+      - "&fWith &2Sneak + Right Click"
+      - ""
+      - "&fArrows reveal hit targets"
+      - "&2--------------------"
   hephaestus:
     name: "&6&lHEPHAESTUS'S HAMMER"
-    lore: ["&fRight-click to slam and ignite nearby enemies."]
+    lore:
+      - "&6--------------------"
+      - "&fThe &6Hammer of Hephaestus"
+      - "&fSlams and ignites enemies"
+      - "&fWith &6Right Click"
+      - ""
+      - "&fGrants &6Strength and Fire Resistance"
+      - "&fWith &6Sneak + Right Click"
+      - "&6--------------------"
   aphrodite:
     name: "&d&lAPHRODITE'S BLADE"
-    lore: ["&fRight-click to charm and slow nearby enemies."]
+    lore:
+      - "&d--------------------"
+      - "&fThe &dBlade of Aphrodite"
+      - "&fCharms and slows enemies"
+      - "&fWith &dRight Click"
+      - ""
+      - "&fPulls nearby enemies close"
+      - "&fWith &dSneak + Right Click"
+      - "&d--------------------"
   hermes:
     name: "&f&lHERMES'S SWORD"
-    lore: ["&fRight-click to dash forward with speed."]
+    lore:
+      - "&f--------------------"
+      - "&fThe &fSword of Hermes"
+      - "&fDashes forward with speed"
+      - "&fWith &fRight Click"
+      - ""
+      - "&fGrants &finvisibility"
+      - "&fWith &fSneak + Right Click"
+      - "&f--------------------"
   dionysus:
     name: "&5&lDIONYSUS'S THYRSUS"
-    lore: ["&fRight-click to disorient nearby enemies."]
+    lore:
+      - "&5--------------------"
+      - "&fThe &5Thyrsus of Dionysus"
+      - "&fDisorients nearby enemies"
+      - "&fWith &5Right Click"
+      - ""
+      - "&fRestores your &5hunger"
+      - "&fWith &5Sneak + Right Click"
+      - "&5--------------------"
