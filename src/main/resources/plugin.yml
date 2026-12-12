@@ -4,6 +4,10 @@ main: com.example.mythicweapons.MythicWeaponsPlugin
 api-version: '1.21'
 softdepend: [WorldGuard]
 commands:
+  mythicmenu:
+    description: Open the MythicWeapons item menu
+    usage: /mythicmenu
+    permission: mythicweapons.give
   mythicgive:
     description: Give one of the special weapons or Dragon Elytra
     usage: /mythicgive <pickaxe|axe|cleaver|bow|shield|elytra|hera|poseidon|demeter|athena|artemis|hephaestus|aphrodite|hermes|dionysus>
