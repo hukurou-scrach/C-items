@@ -10,13 +10,17 @@ import org.bukkit.Material;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.File;
 import java.util.List;
+import java.util.Locale;
 
 public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
 
@@ -29,10 +33,13 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
     private WorldGuardHook worldGuardHook;
     private GuardianMobListener guardianMobListener;
     private WeaponMenuListener weaponMenuListener;
+    private FileConfiguration messageConfig;
+    private String language;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        reloadMessages();
         this.itemFactory = new ItemFactory(this);
         this.worldGuardHook = new WorldGuardHook();
 
@@ -69,7 +76,8 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
         if (command.getName().equalsIgnoreCase("mythicreload")) {
             reloadConfig();
-            String msg = getConfig().getString("messages.reloaded", "&aReloaded!");
+            reloadMessages();
+            String msg = getMessage("reloaded");
             sender.sendMessage(ItemFactory.colorize(msg));
             return true;
         }
@@ -78,20 +86,21 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
             if (sender instanceof Player player) {
                 weaponMenuListener.open(player);
             } else {
-                sender.sendMessage("このコマンドはプレイヤーのみ使用できます。");
+                sender.sendMessage(ItemFactory.colorize(getMessage("player-only")));
             }
             return true;
         }
 
         if (!(sender instanceof Player player)) return true;
         if (args.length == 0) {
-            player.sendMessage("§c使い方: /mythicgive <" + String.join("|", WEAPON_ARGS) + ">");
+            player.sendMessage(ItemFactory.colorize(getMessage("give-usage")
+                    .replace("%weapons%", String.join("|", WEAPON_ARGS))));
             return true;
         }
 
         ItemStack weapon = createWeapon(args[0].toLowerCase());
         if (weapon == null) {
-            player.sendMessage("§c不明なアイテムです。");
+            player.sendMessage(ItemFactory.colorize(getMessage("unknown-item")));
         } else {
             player.getInventory().addItem(weapon);
         }
@@ -100,6 +109,28 @@ public class MythicWeaponsPlugin extends JavaPlugin implements TabCompleter {
 
     public List<String> getWeaponArgs() {
         return WEAPON_ARGS;
+    }
+
+    public String getMessage(String key) {
+        String message = messageConfig.getString("languages." + language + "." + key);
+        if (message == null) {
+            getLogger().warning("Missing message key '" + key + "' for language '" + language + "'.");
+            message = messageConfig.getString("languages.en." + key, key);
+        }
+        return message;
+    }
+
+    private void reloadMessages() {
+        File file = new File(getDataFolder(), "messages.yml");
+        if (!file.exists()) {
+            saveResource("messages.yml", false);
+        }
+        messageConfig = YamlConfiguration.loadConfiguration(file);
+        language = messageConfig.getString("language", "en").toLowerCase(Locale.ROOT);
+        if (!messageConfig.isConfigurationSection("languages." + language)) {
+            getLogger().warning("Unsupported language '" + language + "' in messages.yml; using English.");
+            language = "en";
+        }
     }
 
     public @Nullable ItemStack createWeapon(String argument) {

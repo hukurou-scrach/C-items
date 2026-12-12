@@ -1,5 +1,6 @@
 package com.example.mythicweapons.listeners;
 
+import com.example.mythicweapons.MythicWeaponsPlugin;
 import com.example.mythicweapons.hooks.WorldGuardHook;
 import com.example.mythicweapons.items.ItemFactory;
 import org.bukkit.Bukkit;
@@ -22,7 +23,6 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitTask;
@@ -36,14 +36,14 @@ import java.util.Set;
 import java.util.UUID;
 
 public class OlympianWeaponListener implements Listener {
-    private final Plugin plugin;
+    private final MythicWeaponsPlugin plugin;
     private final ItemFactory factory;
     private final WorldGuardHook worldGuard;
     private final Map<String, Long> cooldowns = new HashMap<>();
     private final Map<UUID, Long> athenaGuard = new HashMap<>();
     private final Set<UUID> artemisArrows = new HashSet<>();
 
-    public OlympianWeaponListener(Plugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
+    public OlympianWeaponListener(MythicWeaponsPlugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
         this.plugin = plugin;
         this.factory = factory;
         this.worldGuard = worldGuard;
@@ -60,7 +60,7 @@ public class OlympianWeaponListener implements Listener {
         long now = System.currentTimeMillis();
         long expires = cooldowns.getOrDefault(mapKey, 0L);
         if (now < expires) {
-            String text = plugin.getConfig().getString("messages.cooldown", "&cクールダウン中！ あと &e%time%秒")
+            String text = plugin.getMessage("cooldown")
                     .replace("%time%", String.format(Locale.US, "%.1f", (expires - now) / 1000.0));
             player.sendActionBar(ItemFactory.colorize(text));
             return false;
