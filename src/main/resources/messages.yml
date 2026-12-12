@@ -1,0 +1,36 @@
+# Change to "ja" for Japanese, then run /mythicreload.
+language: en
+
+languages:
+  en:
+    cooldown: "&cOn cooldown! &e%time%s remaining."
+    reloaded: "&aMythicWeapons settings reloaded."
+    player-only: "&cThis command can only be used by a player."
+    give-usage: "&cUsage: /mythicgive <%weapons%>"
+    unknown-item: "&cUnknown item."
+    guardian-failed: "&cCould not summon the guardian."
+    guardian-summoned: "&aA %guardian% will protect you for 30 seconds."
+    guardian-creeper: "Creeper"
+    guardian-zombie: "Zombie"
+    guardian-skeleton: "Skeleton"
+    guardian-wither-skeleton: "Wither Skeleton"
+    guardian-drowned: "Drowned"
+    menu-title: "MythicWeapons - Items"
+    menu-failed: "&cCould not get that item."
+    menu-received: "&aYou received the item."
+  ja:
+    cooldown: "&cクールダウン中！ あと &e%time%秒"
+    reloaded: "&aMythicWeapons の設定を再読み込みしました！"
+    player-only: "&cこのコマンドはプレイヤーのみ使用できます。"
+    give-usage: "&c使い方: /mythicgive <%weapons%>"
+    unknown-item: "&c不明なアイテムです。"
+    guardian-failed: "&c護衛Mobを召喚できませんでした。"
+    guardian-summoned: "&a30秒間、あなたを守る%guardian%を召喚しました。"
+    guardian-creeper: "クリーパー"
+    guardian-zombie: "ゾンビ"
+    guardian-skeleton: "スケルトン"
+    guardian-wither-skeleton: "ウィザースケルトン"
+    guardian-drowned: "ドラウンド"
+    menu-title: "MythicWeapons - アイテム"
+    menu-failed: "&cアイテムを取得できませんでした。"
+    menu-received: "&aアイテムを受け取りました。"

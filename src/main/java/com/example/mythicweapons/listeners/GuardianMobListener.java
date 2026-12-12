@@ -1,5 +1,6 @@
 package com.example.mythicweapons.listeners;
 
+import com.example.mythicweapons.MythicWeaponsPlugin;
 import com.example.mythicweapons.hooks.WorldGuardHook;
 import com.example.mythicweapons.items.ItemFactory;
 import org.bukkit.Bukkit;
@@ -25,12 +26,12 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.projectiles.ProjectileSource;
 import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -53,14 +54,14 @@ public class GuardianMobListener implements Listener {
             Map.entry("dionysus", EntityType.ZOMBIE)
     );
 
-    private final Plugin plugin;
+    private final MythicWeaponsPlugin plugin;
     private final ItemFactory itemFactory;
     private final WorldGuardHook worldGuard;
     private final NamespacedKey ownerKey;
     private final NamespacedKey targetKey;
     private final Map<UUID, Set<UUID>> guardiansByOwner = new HashMap<>();
 
-    public GuardianMobListener(Plugin plugin, ItemFactory itemFactory, WorldGuardHook worldGuard) {
+    public GuardianMobListener(MythicWeaponsPlugin plugin, ItemFactory itemFactory, WorldGuardHook worldGuard) {
         this.plugin = plugin;
         this.itemFactory = itemFactory;
         this.worldGuard = worldGuard;
@@ -71,7 +72,7 @@ public class GuardianMobListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSummon(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getPlayer().isSneaking()) return;
-        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
 
         Player owner = event.getPlayer();
         String argument = getWeaponArgument(owner.getInventory().getItemInMainHand());
@@ -90,7 +91,7 @@ public class GuardianMobListener implements Listener {
         Entity entity = owner.getWorld().spawnEntity(spawnLocation, type);
         if (!(entity instanceof Mob guardian)) {
             entity.remove();
-            owner.sendMessage("§c護衛Mobを召喚できませんでした。");
+            owner.sendMessage(ItemFactory.colorize(plugin.getMessage("guardian-failed")));
             return;
         }
 
@@ -101,7 +102,9 @@ public class GuardianMobListener implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin,
                 () -> removeGuardian(owner.getUniqueId(), guardian.getUniqueId()), 20L * 30L);
 
-        owner.sendMessage("§a30秒間、あなたを守る " + getJapaneseName(type) + " を召喚しました。");
+        String guardianName = plugin.getMessage("guardian-" + type.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+        owner.sendMessage(ItemFactory.colorize(
+                plugin.getMessage("guardian-summoned").replace("%guardian%", guardianName)));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -238,16 +241,5 @@ public class GuardianMobListener implements Listener {
         Entity entity = Bukkit.getEntity(guardianId);
         if (entity != null) entity.remove();
         if (guardianIds.isEmpty()) guardiansByOwner.remove(ownerId);
-    }
-
-    private String getJapaneseName(EntityType type) {
-        return switch (type) {
-            case CREEPER -> "クリーパー";
-            case ZOMBIE -> "ゾンビ";
-            case SKELETON -> "スケルトン";
-            case WITHER_SKELETON -> "ウィザースケルトン";
-            case DROWNED -> "ドラウンド";
-            default -> type.name();
-        };
     }
 }

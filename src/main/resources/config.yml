@@ -110,10 +110,6 @@ abilities:
     radius: 5.0
     toast-saturation: 8.0
 
-messages:
-  cooldown: "&cクールダウン中！ あと &e%time%秒"
-  reloaded: "&aMythicWeapons の設定を再読み込みしました！"
-
 items:
   pickaxe:
     name: "&f&kAA&r &b&l3X3 PICKAXE &f&kAA"

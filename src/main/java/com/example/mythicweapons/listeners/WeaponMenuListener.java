@@ -1,9 +1,10 @@
 package com.example.mythicweapons.listeners;
 
 import com.example.mythicweapons.MythicWeaponsPlugin;
+import com.example.mythicweapons.items.ItemFactory;
 import org.bukkit.Bukkit;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,7 +19,6 @@ import org.bukkit.persistence.PersistentDataType;
 import java.util.List;
 
 public class WeaponMenuListener implements Listener {
-    private static final String MENU_TITLE = "MythicWeapons - Items";
     private static final int[] ITEM_SLOTS = {
             10, 11, 12, 13, 14, 15, 16,
             19, 20, 21, 22, 23, 24, 25,
@@ -35,7 +35,7 @@ public class WeaponMenuListener implements Listener {
 
     public void open(Player player) {
         MenuHolder holder = new MenuHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 54, MENU_TITLE);
+        Inventory inventory = Bukkit.createInventory(holder, 54, plugin.getMessage("menu-title"));
         holder.setInventory(inventory);
 
         List<String> weaponArgs = plugin.getWeaponArgs();
@@ -75,13 +75,13 @@ public class WeaponMenuListener implements Listener {
         ItemStack weapon = plugin.createWeapon(argument);
         if (weapon == null) {
             plugin.getLogger().warning("Menu referenced an unknown weapon: " + argument);
-            player.sendMessage("§cアイテムを取得できませんでした。");
+            player.sendMessage(ItemFactory.colorize(plugin.getMessage("menu-failed")));
             return;
         }
 
         event.getWhoClicked().getInventory().addItem(weapon).values()
                 .forEach(leftover -> player.getWorld().dropItemNaturally(player.getLocation(), leftover));
-        player.sendMessage("§aアイテムを受け取りました。");
+        player.sendMessage(ItemFactory.colorize(plugin.getMessage("menu-received")));
     }
 
     @EventHandler

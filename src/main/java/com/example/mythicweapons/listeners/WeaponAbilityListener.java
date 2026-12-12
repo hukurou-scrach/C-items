@@ -1,5 +1,6 @@
 package com.example.mythicweapons.listeners;
 
+import com.example.mythicweapons.MythicWeaponsPlugin;
 import com.example.mythicweapons.hooks.WorldGuardHook;
 import com.example.mythicweapons.items.ItemFactory;
 import org.bukkit.*;
@@ -22,7 +23,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
@@ -34,7 +34,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 public class WeaponAbilityListener implements Listener {
 
-    private final Plugin plugin;
+    private final MythicWeaponsPlugin plugin;
     private final ItemFactory factory;
     private final WorldGuardHook worldGuard;
     private final Set<UUID> explosiveArrows = new HashSet<>();
@@ -44,7 +44,7 @@ public class WeaponAbilityListener implements Listener {
     private final Set<UUID> dragonElytraLowHealthTriggered = new HashSet<>();
     private boolean breakingArea = false;
 
-    public WeaponAbilityListener(Plugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
+    public WeaponAbilityListener(MythicWeaponsPlugin plugin, ItemFactory factory, WorldGuardHook worldGuard) {
         this.plugin = plugin;
         this.factory = factory;
         this.worldGuard = worldGuard;
@@ -70,7 +70,7 @@ public class WeaponAbilityListener implements Listener {
 
         if (expire != null && now < expire) {
             double remaining = (expire - now) / 1000.0;
-            String msg = plugin.getConfig().getString("messages.cooldown", "&cCooldown: %time%s")
+            String msg = plugin.getMessage("cooldown")
                     .replace("%time%", String.format(Locale.US, "%.1f", remaining));
             player.sendActionBar(ItemFactory.colorize(msg));
             return false;
