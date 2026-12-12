@@ -80,7 +80,6 @@ public class GuardianMobListener implements Listener {
         EntityType type = GUARDIAN_TYPES.get(argument);
         if (type == null) return;
 
-        event.setCancelled(true);
         removeOwnerGuardians(owner.getUniqueId());
 
         Location spawnLocation = owner.getLocation().clone();

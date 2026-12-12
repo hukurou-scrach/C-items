@@ -127,7 +127,6 @@ public class WeaponAbilityListener implements Listener {
     // 2 & 3 & 5. 右クリック / スニーク＋右クリック能力
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
-        if (event.isCancelled()) return;
         if (event.getHand() != EquipmentSlot.HAND) return;
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
