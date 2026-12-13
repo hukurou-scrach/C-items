@@ -31,27 +31,18 @@ import org.bukkit.util.Vector;
 
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 public class GuardianMobListener implements Listener {
-    private static final Map<String, EntityType> GUARDIAN_TYPES = Map.ofEntries(
-            Map.entry("axe", EntityType.CREEPER),
-            Map.entry("cleaver", EntityType.ZOMBIE),
-            Map.entry("bow", EntityType.SKELETON),
-            Map.entry("shield", EntityType.CREEPER),
-            Map.entry("elytra", EntityType.WITHER_SKELETON),
-            Map.entry("hera", EntityType.ZOMBIE),
-            Map.entry("poseidon", EntityType.DROWNED),
-            Map.entry("demeter", EntityType.ZOMBIE),
-            Map.entry("athena", EntityType.WITHER_SKELETON),
-            Map.entry("artemis", EntityType.SKELETON),
-            Map.entry("hephaestus", EntityType.WITHER_SKELETON),
-            Map.entry("aphrodite", EntityType.ZOMBIE),
-            Map.entry("hermes", EntityType.ZOMBIE),
-            Map.entry("dionysus", EntityType.ZOMBIE)
+    private static final int GUARDIAN_COUNT = 20;
+    private static final List<EntityType> GUARDIAN_TYPES = List.of(
+            EntityType.ZOMBIE,
+            EntityType.SKELETON,
+            EntityType.CREEPER,
+            EntityType.WITHER_SKELETON
     );
 
     private final MythicWeaponsPlugin plugin;
@@ -77,33 +68,36 @@ public class GuardianMobListener implements Listener {
         Player owner = event.getPlayer();
         String argument = getWeaponArgument(owner.getInventory().getItemInMainHand());
         if (argument == null) return;
-        EntityType type = GUARDIAN_TYPES.get(argument);
-        if (type == null) return;
 
         removeOwnerGuardians(owner.getUniqueId());
 
-        Location spawnLocation = owner.getLocation().clone();
-        Vector direction = spawnLocation.getDirection().setY(0);
+        Location center = owner.getLocation().clone();
+        Vector direction = center.getDirection().setY(0);
         if (direction.lengthSquared() == 0) direction.setX(1);
-        spawnLocation.add(direction.normalize().multiply(1.5));
+        center.add(direction.normalize().multiply(1.5));
 
-        Entity entity = owner.getWorld().spawnEntity(spawnLocation, type);
-        if (!(entity instanceof Mob guardian)) {
-            entity.remove();
-            owner.sendMessage(ItemFactory.colorize(plugin.getMessage("guardian-failed")));
-            return;
+        for (int i = 0; i < GUARDIAN_COUNT; i++) {
+            double angle = 2 * Math.PI * i / GUARDIAN_COUNT;
+            Location spawnLocation = center.clone().add(Math.cos(angle) * 2.5, 0, Math.sin(angle) * 2.5);
+            Entity entity = owner.getWorld().spawnEntity(
+                    spawnLocation, GUARDIAN_TYPES.get(i % GUARDIAN_TYPES.size()));
+            if (!(entity instanceof Mob guardian)) {
+                entity.remove();
+                removeOwnerGuardians(owner.getUniqueId());
+                owner.sendMessage(ItemFactory.colorize(plugin.getMessage("guardian-failed")));
+                return;
+            }
+
+            PersistentDataContainer data = guardian.getPersistentDataContainer();
+            data.set(ownerKey, PersistentDataType.STRING, owner.getUniqueId().toString());
+            guardian.setRemoveWhenFarAway(false);
+            guardiansByOwner.computeIfAbsent(owner.getUniqueId(), ignored -> new HashSet<>()).add(guardian.getUniqueId());
+            Bukkit.getScheduler().runTaskLater(plugin,
+                    () -> removeGuardian(owner.getUniqueId(), guardian.getUniqueId()), 20L * 30L);
         }
 
-        PersistentDataContainer data = guardian.getPersistentDataContainer();
-        data.set(ownerKey, PersistentDataType.STRING, owner.getUniqueId().toString());
-        guardian.setRemoveWhenFarAway(false);
-        guardiansByOwner.computeIfAbsent(owner.getUniqueId(), ignored -> new HashSet<>()).add(guardian.getUniqueId());
-        Bukkit.getScheduler().runTaskLater(plugin,
-                () -> removeGuardian(owner.getUniqueId(), guardian.getUniqueId()), 20L * 30L);
-
-        String guardianName = plugin.getMessage("guardian-" + type.name().toLowerCase(Locale.ROOT).replace('_', '-'));
         owner.sendMessage(ItemFactory.colorize(
-                plugin.getMessage("guardian-summoned").replace("%guardian%", guardianName)));
+                plugin.getMessage("guardian-summoned").replace("%count%", String.valueOf(GUARDIAN_COUNT))));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
