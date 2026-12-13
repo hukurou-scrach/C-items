@@ -32,12 +32,14 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 public class GuardianMobListener implements Listener {
     private static final int GUARDIAN_COUNT = 20;
+    private static final double DEFAULT_SUMMON_COOLDOWN_SECONDS = 60.0;
     private static final List<EntityType> GUARDIAN_TYPES = List.of(
             EntityType.ZOMBIE,
             EntityType.SKELETON,
@@ -51,6 +53,7 @@ public class GuardianMobListener implements Listener {
     private final NamespacedKey ownerKey;
     private final NamespacedKey targetKey;
     private final Map<UUID, Set<UUID>> guardiansByOwner = new HashMap<>();
+    private final Map<UUID, Long> summonCooldowns = new HashMap<>();
 
     public GuardianMobListener(MythicWeaponsPlugin plugin, ItemFactory itemFactory, WorldGuardHook worldGuard) {
         this.plugin = plugin;
@@ -63,11 +66,14 @@ public class GuardianMobListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSummon(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getPlayer().isSneaking()) return;
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
 
         Player owner = event.getPlayer();
         String argument = getWeaponArgument(owner.getInventory().getItemInMainHand());
         if (argument == null) return;
+
+        event.setCancelled(true);
+        if (!checkSummonCooldown(owner)) return;
 
         removeOwnerGuardians(owner.getUniqueId());
 
@@ -98,6 +104,24 @@ public class GuardianMobListener implements Listener {
 
         owner.sendMessage(ItemFactory.colorize(
                 plugin.getMessage("guardian-summoned").replace("%count%", String.valueOf(GUARDIAN_COUNT))));
+    }
+
+    private boolean checkSummonCooldown(Player owner) {
+        double cooldownSeconds = plugin.getConfig().getDouble(
+                "cooldowns.guardian-summon", DEFAULT_SUMMON_COOLDOWN_SECONDS);
+        if (cooldownSeconds <= 0) return true;
+
+        long now = System.currentTimeMillis();
+        long expires = summonCooldowns.getOrDefault(owner.getUniqueId(), 0L);
+        if (now < expires) {
+            String message = plugin.getMessage("cooldown")
+                    .replace("%time%", String.format(Locale.US, "%.1f", (expires - now) / 1000.0));
+            owner.sendActionBar(ItemFactory.colorize(message));
+            return false;
+        }
+
+        summonCooldowns.put(owner.getUniqueId(), now + (long) (cooldownSeconds * 1000));
+        return true;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -163,7 +187,9 @@ public class GuardianMobListener implements Listener {
 
     @EventHandler
     public void onOwnerQuit(PlayerQuitEvent event) {
-        removeOwnerGuardians(event.getPlayer().getUniqueId());
+        UUID ownerId = event.getPlayer().getUniqueId();
+        removeOwnerGuardians(ownerId);
+        summonCooldowns.remove(ownerId);
     }
 
     public void removeAllGuardians() {
