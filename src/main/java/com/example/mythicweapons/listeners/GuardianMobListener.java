@@ -215,20 +215,7 @@ public class GuardianMobListener implements Listener {
 
     private static String getWeaponArgument(String weaponId) {
         return switch (weaponId) {
-            case "zeus_axe" -> "axe";
-            case "ares_cleaver" -> "cleaver";
-            case "apollo_bow" -> "bow";
-            case "medusa_shield" -> "shield";
-            case "dragon_elytra" -> "elytra";
-            case "hera_scepter" -> "hera";
-            case "poseidon_trident" -> "poseidon";
             case "demeter_scythe" -> "demeter";
-            case "athena_spear" -> "athena";
-            case "artemis_bow" -> "artemis";
-            case "hephaestus_hammer" -> "hephaestus";
-            case "aphrodite_blade" -> "aphrodite";
-            case "hermes_sword" -> "hermes";
-            case "dionysus_thyrsus" -> "dionysus";
             default -> null;
         };
     }
