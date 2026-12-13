@@ -8,6 +8,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -125,14 +126,16 @@ public class WeaponAbilityListener implements Listener {
     }
 
     // 2 & 3 & 5. 右クリック / スニーク＋右クリック能力
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler
     public void onInteract(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND) return;
         Action action = event.getAction();
         if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
+        if (action == Action.RIGHT_CLICK_BLOCK && event.useItemInHand() == Event.Result.DENY) return;
 
         Player player = event.getPlayer();
         String mainId = getId(player.getInventory().getItemInMainHand());
+        if (player.isSneaking() && GuardianMobListener.supportsGuardianSummon(mainId)) return;
 
         if ("3x3_pickaxe".equals(mainId)) {
             if (player.isSneaking()) {

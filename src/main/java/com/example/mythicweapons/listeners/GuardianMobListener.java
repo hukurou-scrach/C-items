@@ -13,6 +13,7 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -63,10 +64,12 @@ public class GuardianMobListener implements Listener {
         this.targetKey = new NamespacedKey(plugin, "guardian_target");
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onSummon(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || !event.getPlayer().isSneaking()) return;
         if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK
+                && event.useItemInHand() == Event.Result.DENY) return;
 
         Player owner = event.getPlayer();
         String argument = getWeaponArgument(owner.getInventory().getItemInMainHand());
@@ -198,11 +201,19 @@ public class GuardianMobListener implements Listener {
         }
     }
 
+    public static boolean supportsGuardianSummon(String weaponId) {
+        return weaponId != null && getWeaponArgument(weaponId) != null;
+    }
+
     private String getWeaponArgument(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return null;
         String weaponId = item.getItemMeta().getPersistentDataContainer()
                 .get(itemFactory.weaponKey, PersistentDataType.STRING);
         if (weaponId == null) return null;
+        return getWeaponArgument(weaponId);
+    }
+
+    private static String getWeaponArgument(String weaponId) {
         return switch (weaponId) {
             case "zeus_axe" -> "axe";
             case "ares_cleaver" -> "cleaver";
